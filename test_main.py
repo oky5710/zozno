@@ -1,0 +1,33 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import main
+
+
+class Pipeline(unittest.TestCase):
+    def test_filter(self):
+        self.assertTrue(main.matched("조 준호 좋아서 하는 밴드"))
+        self.assertTrue(main.matched("Zo Zno"))
+        self.assertFalse(main.matched("가수 인터뷰 유도 선수 조준호"))
+        self.assertFalse(main.matched("조준호"))
+
+    def test_repeat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for _ in range(2):
+                docs = main.save(Path(tmp),main.demo())
+                self.assertEqual(len(docs),5)
+                self.assertEqual(sum(d is None for d,_ in docs),1)
+
+    def test_dates_and_url(self):
+        self.assertEqual(main.published(dict(pubDate="Wed, 31 Dec 2025 17:00:00 +0000")),"2026-01-01")
+        self.assertEqual(main.normalize("https://A.kr/x?id=1&utm_source=y#x"),"https://a.kr/x?id=1")
+
+    @patch.dict("os.environ", NAVER_CLIENT_ID="test", NAVER_CLIENT_SECRET="test")
+    @patch("main.requests.Session")
+    def test_pages(self,session):
+        get = session.return_value.__enter__.return_value.get
+        get.return_value.json.return_value = {"items":[{}]*100}
+        rows = list(main.collect(2))
+        self.assertEqual({r[0] for r in rows},{"blog","news","webkr"})
+        self.assertEqual([c.kwargs["params"]["start"] for c in get.call_args_list[:2]],[1,101])

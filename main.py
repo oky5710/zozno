@@ -1,0 +1,152 @@
+import argparse, csv, html, json, os, re, sqlite3, tomllib
+from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qsl, urlencode
+
+import requests
+from dotenv import load_dotenv
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+load_dotenv()
+cfg = tomllib.loads(Path("search.toml").read_text())
+KST = timezone(timedelta(hours=9))
+
+
+def compact(s):
+    return "".join(s.casefold().split())
+
+
+def matched(text):
+    s = compact(text)
+    if any(compact(a) in s for a in cfg["aliases"]):
+        return True
+    return (compact(cfg["name"]) in s
+            and any(compact(c) in s for c in cfg["contexts"])
+            and not any(compact(e) in s for e in cfg["exclude"]))
+
+
+def normalize(link):
+    u = urlsplit(link)
+    params = [(k,v) for k,v in parse_qsl(u.query, keep_blank_values=True)
+              if not k.lower().startswith("utm_") and k != "fbclid"]
+    return u._replace(netloc=u.netloc.lower(), fragment="", query=urlencode(params)).geturl()
+
+
+def published(item):
+    try:
+        if item.get("postdate"):
+            return datetime.strptime(item["postdate"], "%Y%m%d").date().isoformat()
+        if item.get("pubDate"):
+            return parsedate_to_datetime(item["pubDate"]).astimezone(KST).date().isoformat()
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return None
+
+
+def collect(pages):
+    headers = {"X-Naver-Client-Id": os.getenv("NAVER_CLIENT_ID"),
+               "X-Naver-Client-Secret": os.getenv("NAVER_CLIENT_SECRET")}
+    if not all(headers.values()):
+        raise SystemExit(".env에 네이버 검색 API 인증키 두 개를 입력하세요.")
+    queries = [cfg["name"]+" "+c for c in cfg["contexts"]]
+    queries += cfg["aliases"] + cfg["extra_queries"]
+    with requests.Session() as session:
+        session.mount("https://", HTTPAdapter(max_retries=Retry(
+            total=3, backoff_factor=1, status_forcelist=[429,500,502,503,504])))
+        for source in ("blog","news","webkr"):
+            for query in dict.fromkeys(queries):
+                for start in range(1, pages*100, 100):
+                    response = session.get(f"https://openapi.naver.com/v1/search/{source}.json",
+                        headers=headers, params=dict(query=query,start=start,display=100), timeout=20)
+                    response.raise_for_status()
+                    items = response.json()["items"]
+                    for item in items:
+                        yield source, query, item
+                    if len(items) < 100:
+                        break
+
+
+def demo():
+    for i,title in enumerate(["가수 조준호 봄 공연 후기","ZOZNO 어쿠스틱 공연",
+                              "좋아서 하는 밴드 조준호 새 앨범","조준호 유도 선수와 가수 인터뷰",
+                              "ZoZno 기타 연주"]):
+        yield "blog","demo",dict(title=title,link=f"https://example.org/{i}",
+                                 postdate=f"20260{i+1}01")
+    yield "webkr","demo",dict(title="ZOZNO 기타 연주",link="https://example.org/6")
+    yield "webkr","demo",dict(title="ZOZNO 단독 콘서트",link="https://example.org/7")
+
+
+def save(root, rows):
+    root.mkdir(parents=True,exist_ok=True)
+    stamp = datetime.now(KST)
+    with sqlite3.connect(root/"mentions.db") as db:
+        db.execute("CREATE TABLE IF NOT EXISTS raw(source,query,collected,policy,item)")
+        with (root/f"raw-{stamp:%Y%m%d-%H%M%S-%f}.csv").open("w",encoding="utf-8-sig",newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["source","query","collected","policy","item"])
+            for source,query,item in rows:
+                row = (source,query,datetime.now(KST).isoformat(),json.dumps(cfg,ensure_ascii=False),
+                       json.dumps(item,ensure_ascii=False))
+                writer.writerow(row)
+                db.execute("INSERT INTO raw VALUES(?,?,?,?,?)",row)
+        db.execute("DROP TABLE IF EXISTS documents")
+        db.execute("CREATE TABLE documents(url TEXT PRIMARY KEY, source, published, body, fingerprint TEXT UNIQUE)")
+        for source,payload in db.execute("SELECT source,item FROM raw ORDER BY rowid"):
+            item = json.loads(payload)
+            body = " ".join(item.get(k,"") for k in ("title","description"))
+            body = " ".join(html.unescape(re.sub("<[^>]+>","",body)).split())
+            if matched(body) and item.get("link"):
+                db.execute("INSERT OR IGNORE INTO documents VALUES(?,?,?,?,?)",
+                           (normalize(item["link"]),source,published(item),body,compact(body)))
+        return db.execute("SELECT published,body FROM documents").fetchall()
+
+
+def report(root, docs):
+    from collections import Counter
+    import pandas as pd
+    from kiwipiepy import Kiwi
+    from wordcloud import WordCloud
+    import matplotlib.pyplot as plt
+    from matplotlib.font_manager import FontProperties
+    font = os.getenv("FONT_PATH") or "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+    if not Path(font).is_file():
+        raise SystemExit(".env의 FONT_PATH에 한글 폰트 경로를 지정하세요.")
+    kiwi = Kiwi(num_workers=1)
+    kiwi.add_user_word(cfg["name"],"NNP")
+    counts = Counter()
+    for _,body in docs:
+        counts.update(t.form.casefold() for t in kiwi.tokenize(body)
+                      if t.tag in ("NNG","NNP","SL") and len(t.form)>1
+                      and t.form.casefold() not in cfg["stop"])
+    top = dict(counts.most_common(50))
+    pd.Series(top,dtype=int,name="count").to_csv(root/"keywords.csv",index_label="keyword")
+    cloud = root/"cloud.png"
+    if top:
+        WordCloud(font_path=font,width=1200,height=650,background_color="white",
+                  random_state=42,collocations=False).generate_from_frequencies(top).to_file(str(cloud))
+    else:
+        cloud.unlink(missing_ok=True)
+    dates = pd.to_datetime([d for d,_ in docs if d])
+    monthly = pd.Series(1,index=dates,dtype=int).resample("MS").sum()
+    monthly.to_csv(root/"monthly.csv",index_label="month",header=["count"],date_format="%Y-%m")
+    fig,ax = plt.subplots(figsize=(10,4),layout="constrained")
+    ax.bar(range(len(monthly)),monthly,color="#157970")
+    step = max(1,len(monthly)//10)
+    ax.set_xticks(range(0,len(monthly),step),monthly.index.strftime("%Y-%m")[::step],rotation=35)
+    ax.set_title(f"월별 수집 문서 수 · 게시일 기준 (날짜 미상 {len(docs)-len(dates)}건 제외)",
+                 fontproperties=FontProperties(fname=font,size=15))
+    fig.savefig(root/"monthly.png",dpi=150)
+    plt.close(fig)
+    print(root, "분석 문서",len(docs),"키워드",len(top))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode",choices=["demo","collect","analyze"])
+    parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
+    args = parser.parse_args()
+    root = Path("data/demo" if args.mode=="demo" else "data/naver")
+    rows = demo() if args.mode=="demo" else collect(args.pages) if args.mode=="collect" else []
+    report(root,save(root,rows))

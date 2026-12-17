@@ -1,0 +1,37 @@
+# ZOZNO Analytics
+
+조준호의 네이버 블로그·뉴스·웹 문서 검색 결과에서 제목과 요약에 나타난 언급을 분석한다. 인터넷 전체 언급량이나 본문 전체를 대표하지 않는다.
+
+## 처음 실행
+
+Python 3.12 이상과 uv를 사용한다. zozno 디렉터리에서 실행한다.
+
+```bash
+uv sync --locked
+cp -n .env.example .env
+uv run python main.py demo
+uv run python -m unittest
+```
+
+한글 폰트가 다른 위치에 있다면 .env의 FONT_PATH를 수정한다. 예제는 data/demo에만 저장한다.
+
+## 실제 수집
+
+[네이버 개발자 센터](https://developers.naver.com/apps/#/register)에서 검색 API 사용 애플리케이션을 등록하고 .env에 NAVER_CLIENT_ID와 NAVER_CLIENT_SECRET을 입력한다. 채팅이나 Git에 키를 공유하지 않는다. 수집 전에 API 이용 조건과 저장·재배포 허용 범위를 확인한다.
+
+```bash
+uv run python main.py collect --pages 1
+uv run python main.py analyze
+```
+
+collect는 수집 후 분석까지 수행한다. analyze는 저장된 원본에 현재 필터를 다시 적용한다. 기본 6개 질의 × 3종 검색으로 최대 18회 요청한다(재시도 제외). 각 질의당 100건씩 최대 10페이지까지 설정할 수 있다. 재실행 시 원본은 누적된다. 요청 실패 시 해당 실행의 DB 변경은 취소되며 CSV는 불완전할 수 있다.
+
+- search.toml에서 이름, 문맥, 별칭, 추가 질의, 제외어, 불용어를 관리한다. 별칭은 단독으로 통과한다. 그 외에는 이름과 문맥이 함께 있고 제외어가 없어야 한다. 공백과 대소문자를 무시한다. 동명이인은 규칙 기반이므로 표본 검수가 필요하다.
+- data/naver/raw-*.csv 및 mentions.db의 raw에 검색어, 정책, 수집 시각, 원본 JSON을 보존한다. 원본은 외부에 공개하지 않는다.
+- documents에는 추적 파라미터 등을 제거한 URL 또는 공백과 대소문자를 무시한 제목·요약이 동일하면 최초 문서만 남긴다. 유사 문서 판별은 추후 작업이다.
+- keywords.csv와 cloud.png는 Kiwi 명사·외국어 빈도 상위 최대 50개를 사용한다. 키워드가 없으면 워드클라우드는 생성하지 않는다.
+- monthly.csv와 monthly.png는 게시월(한국 시간) 기준이다. 날짜가 없는 웹 문서 등은 키워드 분석에만 포함한다.
+
+## 다음 단계
+
+실제 결과에서 동명이인 오분류와 검색 누락을 점검하고 공식·팬 콘텐츠 분류, TF-IDF와 감성 검증을 진행한다. 이후 YouTube와 SNS, 자동 수집, PostgreSQL, Next.js와 D3 대시보드로 확장한다.
