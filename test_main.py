@@ -230,12 +230,21 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(main.prepare(root), [(None,"ZOZNO 공연")])
 
     def test_lyric_stats(self):
-        from lyrics import TRACKS, OUTPUT, count_words
+        from lyrics import CATALOG, TRACKS, OUTPUT, count_words
         from keywords import analyzer
         import json
         stats = json.loads(OUTPUT.read_text(encoding="utf-8"))
         self.assertEqual({k:v["id"] for k,v in stats.items()}, TRACKS)
         self.assertTrue(all(s["counts"]["명사"] for s in stats.values()))
+        self.assertEqual(len(set(TRACKS.values())), len(TRACKS))
+        self.assertEqual(sum(x["official"] for x in stats.values()), 12)
+        for title, item in CATALOG.items():
+            self.assertEqual({key:stats[title][key] for key in item}, item)
+            self.assertIn(item["credit"], ("단독작사", "공동작사", "미참여"))
+        self.assertEqual(stats["Oasis (feat. ZOZNO)"]["credit"], "미참여")
+        self.assertEqual(stats["우린 함께 할 거야"]["credit"], "공동작사")
+        self.assertEqual(stats["신문배달"]["credit"], "단독작사")
         words = count_words(analyzer(()), "밤을 지나 밤이 온다")
         self.assertEqual(words["명사"]["밤"], 2)
         self.assertIn("오다", words["동사"])
+        self.assertNotIn("라", count_words(analyzer(()), "라라라 라 라 라")["명사"])

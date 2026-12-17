@@ -1,17 +1,18 @@
 """Generate aggregate word counts from local UTF-8 text files named by Bugs ID."""
 from collections import Counter
 import json
+import re
 from pathlib import Path
 
-TRACKS = dict(zip(["스탠드업", "소파 여행자", "귤꽃", "아프리카로", "강물",
-                   "말라위 호수의 아침", "오마가리", "오로라 체이서", "기차 소리",
-                   "릴리", "자정가", "Oasis (feat. ZOZNO)"],
-                  [33724755, *range(32563116, 32563126), 33299915], strict=True))
+CATALOG = json.loads(Path(__file__).with_name("lyrics-tracks.json").read_text(encoding="utf-8"))
+TRACKS = {title: item["id"] for title, item in CATALOG.items()}
 OUTPUT = Path(__file__).with_name("lyrics-stats.json")
 
 
 def count_words(kiwi, text):
     categories = {"명사": Counter(), "동사": Counter(), "형용사": Counter(), "외국어": Counter()}
+    # 후렴의 반복 음절이 명사로 집계되는 것을 방지한다.
+    text = re.sub(r"라(?:[ \t]*라){2,}", " ", text)
     for token in kiwi.tokenize(text):
         tag, word = token.tag.split("-")[0], token.form.casefold()
         if tag in {"NNG", "NNP"}:
@@ -34,7 +35,7 @@ def generate(folder):
         text = (folder / f"{track}.txt").read_text(encoding="utf-8-sig")
         if not text.strip():
             raise ValueError(title)
-        stats[title] = {"id": track, "counts": count_words(kiwi, text)}
+        stats[title] = {**CATALOG[title], "counts": count_words(kiwi, text)}
     OUTPUT.write_text(json.dumps(stats, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
 
 

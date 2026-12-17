@@ -136,11 +136,18 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <figure id="lyrics">
 <figcaption><h2>가사 속 단어</h2>
 <section>
-<select id="lyricSong" aria-label="분석 곡"><option value="">전체 12곡</option></select>
+<select id="lyricScope" aria-label="가사 분석 범위">
+<option value="written">조준호 작사 참여</option>
+<option value="단독작사">단독작사</option>
+<option value="공동작사">공동작사</option>
+<option value="extra">공식 목록 외 작사곡</option>
+<option value="official">기존 공식 전곡 듣기</option>
+</select>
+<select id="lyricSong" aria-label="분석 곡"></select>
 <select id="lyricPart" aria-label="품사"><option>명사</option><option>동사</option><option>형용사</option><option>외국어</option><option>전체 품사</option></select>
 <select id="lyricMetric" aria-label="가사 순위 기준"><option value="count">출현 횟수순</option><option value="docs">사용 곡 수순</option></select>
 </section></figcaption>
-<small>벅스 수록 가사 기준 · 후렴 반복 포함 · 네이버 검색 필터와 독립적으로 집계</small>
+<small>벅스에서 확인한 곡만 집계 · 공동작사곡은 가사 전체 집계 · 후렴 반복 포함 · 네이버 검색 필터와 독립적으로 집계</small>
 <div class="insights">
 <div><canvas id="lyricCloud" width="1400" height="880" aria-label="가사 단어 워드클라우드"></canvas>
 <p id="noLyrics" hidden>이 품사로 분류된 단어가 없습니다.</p></div>
@@ -208,7 +215,22 @@ function drawCloud(top,metric,canvas=$("#cloud"),empty=$("#noTerms")){
   });
 }
 const lyrics=/*LYRICS*/;
-for(const title of Object.keys(lyrics)) $("#lyricSong").add(new Option(title,title));
+function inScope(track){
+  const scope=$("#lyricScope").value;
+  switch(scope){
+    case "단독작사": case "공동작사": return track.credit===scope;
+    case "official": return track.official;
+    case "extra": return track.credit!=="미참여" && !track.official;
+    default: return track.credit!=="미참여";
+  }
+}
+function changeLyricScope(){
+  const songs=Object.entries(lyrics).filter(([,track])=>inScope(track));
+  const select=$("#lyricSong");
+  select.replaceChildren(new Option("전체 "+songs.length+"곡",""));
+  for(const [title,track] of songs) select.add(new Option(title+" · "+track.credit,title));
+  lyricAnalysis();
+}
 function lyricAnalysis(){
   const song=$("#lyricSong").value, part=$("#lyricPart").value;
   const sort=$("#lyricMetric");
@@ -216,7 +238,7 @@ function lyricAnalysis(){
   if(song) sort.value="count";
   const terms=new Map();
   for(const [title,{counts,id}] of Object.entries(lyrics)){
-    if(song && title!==song) continue;
+    if(!inScope(lyrics[title]) || (song && title!==song)) continue;
     for(const [pos,words] of Object.entries(counts)){
       if(part!=="전체 품사" && pos!==part) continue;
       for(const [word,n] of Object.entries(words)){
@@ -247,7 +269,7 @@ function lyricAnalysis(){
       info.replaceChildren();
       add(info,"b",word+" · "+count+"회");
       for(const item of [...tracks.values()].sort((a,b)=>b.n-a.n)){
-        const link=add(info,"a",item.title+" "+item.n+"회 ↗");
+        const link=add(info,"a",item.title+" · "+lyrics[item.title].artist+" · "+lyrics[item.title].credit+" "+item.n+"회 ↗");
         link.href="https://music.bugs.co.kr/track/"+item.id;
         link.target="_blank";link.rel="noopener noreferrer";
       }
@@ -257,7 +279,8 @@ function lyricAnalysis(){
   ranks.querySelector("button")?.click();
 }
 $("#lyricSong").onchange=$("#lyricPart").onchange=$("#lyricMetric").onchange=lyricAnalysis;
-lyricAnalysis();
+$("#lyricScope").onchange=changeLyricScope;
+changeLyricScope();
 
 function insights(groups){
   const docs=[];
