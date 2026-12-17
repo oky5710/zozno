@@ -1,0 +1,37 @@
+"""Build a self-contained, offline snapshot of collected search results."""
+import html
+import json
+import re
+import sqlite3
+import webbrowser
+from contextlib import closing
+from pathlib import Path
+
+
+def clean(value):
+    return " ".join(html.unescape(re.sub("<[^>]+>", "", value or "")).split())
+
+
+def build(root, published):
+    uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
+    rows = []
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        for source, query, collected, payload in db.execute(
+                "SELECT source,query,collected,item FROM raw ORDER BY id DESC"):
+            item = json.loads(payload)
+            rows.append(dict(source=source, query=query, collected=collected[:16].replace("T", " "),
+                             title=clean(item.get("title")), summary=clean(item.get("description")),
+                             link=item.get("link") or "", date=published(item) or ""))
+    template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
+    data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
+    target = root / "results.html"
+    target.write_text(template.replace("/*ROWS*/", data), encoding="utf-8")
+    return target
+
+
+def show(root, published):
+    if not (root / "mentions.db").is_file():
+        raise SystemExit("수집 DB가 없습니다. 먼저 collect를 실행하세요.")
+    target = build(root, published).resolve()
+    print(target)
+    webbrowser.open(target.as_uri())

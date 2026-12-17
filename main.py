@@ -207,11 +207,14 @@ def report(root, docs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["check-api","init-db","demo","collect","analyze"])
+    parser.add_argument("mode",choices=["view","check-api","init-db","demo","collect","analyze"])
     parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
     args = parser.parse_args()
     root = Path("data/demo" if args.mode=="demo" else "data/naver")
-    if args.mode == "check-api":
+    if args.mode == "view":
+        from viewer import show
+        show(root, published)
+    elif args.mode == "check-api":
         raise SystemExit(0 if check_api() else 1)
     elif args.mode == "init-db":
         with database(root) as db:

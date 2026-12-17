@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ZOZNO Analytics · 수집 결과</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f9;color:#182137;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif}
+main,header div{width:min(1060px,92%);margin:auto}header{background:#14203a;color:white}
+header div,section,nav,footer,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header div{height:68px;letter-spacing:1px}header b{font-size:21px;letter-spacing:2px}header i{color:#80e5c6;font:24px monospace}
+small,.meta,footer{color:#657085;font-size:13px}header small{margin-left:auto;color:#b8c8df}
+h1{margin:36px 0 4px;letter-spacing:-1px}nav{margin:24px 0}
+button,select,input{background:white;border:1px solid #dae0eb;border-radius:9px;color:inherit;padding:11px;font:inherit;min-width:0}
+button,select{cursor:pointer}button:hover{border-color:#475bc1}button:disabled{opacity:.5;cursor:default}
+nav button{flex:1;text-align:left;padding:15px 20px;color:#53617a;white-space:nowrap}
+strong{display:block;font-size:26px;color:#15223e;font-variant-numeric:tabular-nums}
+[aria-pressed=true]{background:#334fc4;color:white;border-color:#334fc4}
+[aria-pressed=true] strong{color:white}
+input{flex:1;min-width:200px}select{max-width:100%}
+article{background:white;border-radius:12px;border:1px solid #e1e5ed;margin-top:12px;padding:22px}
+h3{font-size:18px;margin:10px 0 6px;letter-spacing:-.4px}a{color:#1a3061;text-decoration:none}a:hover{text-decoration:underline}
+p{margin:0;color:#48546b}article{overflow-wrap:anywhere}
+.meta b{background:#ebefff;color:#3049bc;padding:3px 9px;border-radius:5px}
+.meta b.blog{background:#def7ed;color:#07664c}.meta b.webkr{background:#f4eaff;color:#75419b}
+time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
+#count{margin:24px 0 0;font-weight:650}
+@media(max-width:640px){nav button{flex-basis:45%}input{flex-basis:100%}time{margin-left:0}article{padding:16px}header small{display:none}}
+</style>
+<header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER · 로컬 데이터</small></div></header>
+<main>
+<h1>수집 결과</h1>
+<small id="notice"></small>
+<nav aria-label="채널"></nav>
+<section>
+<input type="search" id="term" placeholder="제목과 요약에서 검색" aria-label="제목과 요약 검색">
+<select id="query" aria-label="수집 검색어"></select>
+<select id="sort" aria-label="정렬"><option value="new">최근 수집순</option><option value="date">최근 게시순</option></select>
+<button id="reset">초기화</button>
+</section>
+<div id="count" aria-live="polite"></div>
+<div id="list"></div>
+<footer><button id="prev">← 이전</button><span id="page"></span><button id="next">다음 →</button></footer>
+</main>
+<script>
+const rows=/*ROWS*/;
+const $=s=>document.querySelector(s);
+const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서"};
+let channel="all", page=0;
+const size=20, fmt=n=>n.toLocaleString("ko-KR");
+function add(parent,tag,text=""){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  parent.append(el);
+  return el;
+}
+$("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"전체 수집 이력 기준 · 중복 및 동명이인 포함";
+function render(){
+  const term=$("#term").value.trim().toLowerCase();
+  const query=$("#query").value;
+  const matches=rows.filter(r=>!term||(r.title+" "+r.summary).toLowerCase().includes(term));
+  const filtered=matches.filter(r=>!query||r.query===query);
+  const inChannel=r=>channel==="all"||r.source===channel;
+  const counts=new Map();
+  for(const r of matches.filter(inChannel)) counts.set(r.query,(counts.get(r.query)||0)+1);
+  $("#query").replaceChildren(new Option("모든 검색어",""));
+  for(const q of new Set(rows.map(r=>r.query))) $("#query").add(new Option(q+" ("+fmt(counts.get(q)||0)+")",q));
+  $("#query").value=query;
+  $("nav").replaceChildren();
+  for(const [key,label] of Object.entries(labels)){
+    const b=add($("nav"),"button",label);
+    add(b,"strong",fmt(key==="all"?filtered.length:filtered.filter(r=>r.source===key).length));
+    b.setAttribute("aria-pressed",channel===key);
+    b.onclick=()=>{channel=key; refresh()};
+  }
+  const results=filtered.filter(inChannel);
+  if($("#sort").value==="date") results.sort((a,b)=>b.date.localeCompare(a.date));
+  $("#count").textContent=labels[channel]+" · "+fmt(results.length)+"건";
+  const list=$("#list");
+  list.replaceChildren();
+  if(!results.length) add(list,"article",rows.length?"일치하는 결과가 없습니다. 검색 조건을 변경해 보세요.":"저장된 결과가 없습니다. 수집 후 view를 다시 실행하세요.");
+  for(const r of results.slice(page*size,(page+1)*size)){
+    const card=add(list,"article"), meta=add(card,"div");
+    meta.className="meta";
+    add(meta,"b",labels[r.source]).className=r.source;
+    add(meta,"span",r.query);
+    add(meta,"time","게시일 "+(r.date||"미상")+" · 수집 "+r.collected);
+    const h=add(card,"h3"), title=r.title||"제목 없음";
+    if(/^https?:\/\//i.test(r.link)){
+      const a=add(h,"a",title+" ↗");
+      a.href=r.link; a.target="_blank"; a.rel="noopener noreferrer";
+    } else h.textContent=title;
+    add(card,"p",r.summary);
+  }
+  const pages=Math.ceil(results.length/size);
+  $("#page").textContent=(pages?page+1:0)+" / "+pages;
+  $("#prev").disabled=!page;
+  $("#next").disabled=page+1>=pages;
+}
+function refresh(){page=0;render()}
+$("#term").oninput=$("#query").onchange=$("#sort").onchange=refresh;
+$("#reset").onclick=()=>{channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
+for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render();$("#count").scrollIntoView()};
+render();
+</script>
+</html>

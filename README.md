@@ -64,3 +64,9 @@ FROM collection_runs ORDER BY id DESC LIMIT 10;
 ## 네이버 인증 진단
 
 `uv run python main.py check-api`는 NAVER API HUB 방식(naverapihub.apigw.ntruss.com)으로 블로그·뉴스·웹 문서에 각각 한 번씩 검색 요청을 보낸다. DB와 CSV는 변경하지 않는다. 401 발생 시 같은 앱에서 발급된 ID와 Secret인지, 앱에 해당 검색 권한이 있는지, 발급처 가이드의 요청 주소와 헤더가 코드와 일치하는지 확인한다. 터미널에 이미 설정한 환경변수가 .env보다 우선한다. 인증키와 .env 파일은 공유하지 않는다.
+
+## 수집 결과 화면
+
+수집 후 `uv run python main.py view`를 실행하면 로컬 SQLite를 읽어 기본 브라우저에서 결과를 연다. 자동으로 열리지 않으면 `data/naver/results.html`을 직접 연다. 별도 서버나 Node.js 설치는 필요 없다.
+
+전체 수집 이력을 중복 포함으로 표시한다. 채널과 검색어별로 필터링하고 제목·요약을 검색할 수 있다. 추가 수집 후에는 view를 다시 실행한다. HTML 파일에 수집 내용이 포함되므로 공유에 주의한다.
