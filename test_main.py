@@ -212,3 +212,19 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(main.prepare(root), [])
             with main.database(root) as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 1)
+
+    def test_judo_and_junhyun(self):
+        import viewer
+        for term in ("조준현", "조 준현과", "유도", "유도선수", "전 유도 국가대표", "남자유도 경기"):
+            self.assertFalse(main.matched("ZOZNO 가수 조준호 " + term), term)
+        self.assertTrue(main.matched("가수 조준호 관객의 호응을 유도했다"))
+        self.assertTrue(main.matched("조준호 가수의 여유도 돋보였다"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            main.save_raw(root, [("news","zozno",dict(title="ZOZNO",description=t,link=f"https://a.kr/{i}"))
+                                for i,t in enumerate(["조준현","유도","공연"])])
+            page = viewer.render(root, main.published, main.other_junho, main.matched, main.cfg)
+            self.assertNotIn("https://a.kr/0",page)
+            self.assertNotIn("https://a.kr/1",page)
+            self.assertIn("https://a.kr/2",page)
+            self.assertEqual(main.prepare(root), [(None,"ZOZNO 공연")])
