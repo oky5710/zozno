@@ -15,7 +15,8 @@ class Pipeline(unittest.TestCase):
     def test_repeat(self):
         with tempfile.TemporaryDirectory() as tmp:
             for _ in range(2):
-                docs = main.save(Path(tmp),main.demo())
+                main.save_raw(Path(tmp), main.demo())
+                docs = main.prepare(Path(tmp))
                 self.assertEqual(len(docs),5)
                 self.assertEqual(sum(d is None for d,_ in docs),1)
 
@@ -31,3 +32,20 @@ class Pipeline(unittest.TestCase):
         rows = list(main.collect(2))
         self.assertEqual({r[0] for r in rows},{"blog","news","webkr"})
         self.assertEqual([c.kwargs["params"]["start"] for c in get.call_args_list[:2]],[1,101])
+
+    def test_collection_only(self):
+        import csv
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = main.save_raw(root, main.demo())
+            with path.open(encoding="utf-8-sig") as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(len(rows), 7)
+            self.assertEqual(rows[0]["published"], "2026-01-01")
+            self.assertEqual(rows[-1]["published"], "")
+            with sqlite3.connect(root / "mentions.db") as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 7)
+                self.assertIsNone(db.execute("SELECT name FROM sqlite_master WHERE name='documents'").fetchone())
+            main.prepare(root)
+            self.assertEqual(list(root.glob("raw-*.csv")), [path])

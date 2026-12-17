@@ -78,19 +78,42 @@ def demo():
     yield "webkr","demo",dict(title="ZOZNO 단독 콘서트",link="https://example.org/7")
 
 
-def save(root, rows):
-    root.mkdir(parents=True,exist_ok=True)
+def csv_text(value):
+    text = " ".join(html.unescape(re.sub("<[^>]+>", "", value)).split())
+    return "'" + text if text.startswith(("=", "+", "-", "@")) else text
+
+
+def save_raw(root, rows):
+    root.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(KST)
-    with sqlite3.connect(root/"mentions.db") as db:
+    path = root / f"raw-{stamp:%Y%m%d-%H%M%S-%f}.csv"
+    counts = dict.fromkeys(("blog", "news", "webkr"), 0)
+    policy = json.dumps(cfg, ensure_ascii=False)
+    with sqlite3.connect(root / "mentions.db") as db:
         db.execute("CREATE TABLE IF NOT EXISTS raw(source,query,collected,policy,item)")
-        with (root/f"raw-{stamp:%Y%m%d-%H%M%S-%f}.csv").open("w",encoding="utf-8-sig",newline="") as f:
+        with path.open("x", encoding="utf-8-sig", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["source","query","collected","policy","item"])
-            for source,query,item in rows:
-                row = (source,query,datetime.now(KST).isoformat(),json.dumps(cfg,ensure_ascii=False),
-                       json.dumps(item,ensure_ascii=False))
-                writer.writerow(row)
-                db.execute("INSERT INTO raw VALUES(?,?,?,?,?)",row)
+            writer.writerow(["source","query","collected","policy","item",
+                             "title","description","link","published"])
+            for source, query, item in rows:
+                collected = datetime.now(KST).isoformat()
+                row = (source, query, collected, policy, json.dumps(item, ensure_ascii=False))
+                db.execute("INSERT INTO raw VALUES(?,?,?,?,?)", row)
+                writer.writerow([source, csv_text(query), *row[2:],
+                                 csv_text(item.get("title", "")),
+                                 csv_text(item.get("description", "")),
+                                 csv_text(item.get("link", "")), published(item)])
+                counts[source] += 1
+    print(f"수집 완료 (중복 포함) 블로그 {counts['blog']}건, 뉴스 {counts['news']}건, "
+          f"웹 문서 {counts['webkr']}건, 총 {sum(counts.values())}건")
+    print(path, root / "mentions.db")
+    return path
+
+
+def prepare(root):
+    if not (root / "mentions.db").exists():
+        raise SystemExit("저장된 데이터가 없습니다. 먼저 collect를 실행하세요.")
+    with sqlite3.connect(root / "mentions.db") as db:
         db.execute("DROP TABLE IF EXISTS documents")
         db.execute("CREATE TABLE documents(url TEXT PRIMARY KEY, source, published, body, fingerprint TEXT UNIQUE)")
         for source,payload in db.execute("SELECT source,item FROM raw ORDER BY rowid"):
@@ -148,5 +171,13 @@ if __name__ == "__main__":
     parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
     args = parser.parse_args()
     root = Path("data/demo" if args.mode=="demo" else "data/naver")
-    rows = demo() if args.mode=="demo" else collect(args.pages) if args.mode=="collect" else []
-    report(root,save(root,rows))
+    if args.mode == "collect":
+        try:
+            save_raw(root, collect(args.pages))
+        except requests.RequestException as exc:
+            status = exc.response.status_code if exc.response is not None else type(exc).__name__
+            raise SystemExit(f"네이버 수집 실패 ({status}). 이번 DB 저장은 취소됐습니다. CSV는 일부만 저장됐을 수 있습니다.") from None
+    else:
+        if args.mode == "demo":
+            save_raw(root, demo())
+        report(root, prepare(root))
