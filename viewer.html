@@ -33,6 +33,20 @@ summary{color:#334fc4;cursor:pointer;font-weight:600}
 #period label{display:flex;align-items:center;gap:8px}
 #hint{display:block;margin-bottom:14px}
 #hint.error{color:#b42318}
+figure{background:white;margin:22px 0 0;border:1px solid #e1e5ed;border-radius:14px;padding:20px}
+figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+figcaption h2{margin:0;font-size:19px}
+figcaption button{padding:3px 12px;font-size:18px}
+#range{font-size:13px;font-weight:600}
+#plot{overflow-x:auto;margin-top:18px}
+#bars{display:flex;align-items:stretch;height:224px;min-width:100%;width:max-content;background:linear-gradient(to top,#edf0f6 1px,transparent 1px) 0 0/100% 48px;padding-bottom:32px}
+.month{flex:1 0 54px;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;position:relative;font-size:12px;color:#354365;font-variant-numeric:tabular-nums}
+.month span{position:absolute;top:100%;padding-top:8px;white-space:nowrap;color:#58647c}
+.month i{width:58%;max-width:54px;border-radius:5px 5px 0 0;background:#556bd3;margin-top:4px}
+.month.peak i{background:#148373}
+.month:hover{background:#334fc409}
+.month:hover i{background:#263ba4}
+#bars[hidden]{display:none}
 </style>
 <header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER · 로컬 데이터</small></div></header>
 <main>
@@ -54,6 +68,13 @@ summary{color:#334fc4;cursor:pointer;font-weight:600}
 <select id="sort" aria-label="정렬"><option value="new">최근 수집순</option><option value="date">최근 게시순</option></select>
 <button id="reset">초기화</button>
 </section>
+<figure>
+<figcaption>
+<div><h2>월별 언급량</h2><small id="chartNote"></small></div>
+<section><button id="older" aria-label="이전 12개월">‹</button><span id="range"></span><button id="newer" aria-label="다음 12개월">›</button></section>
+</figcaption>
+<div id="plot"><div id="bars" role="list" aria-label="월별 고유 문서 수"></div></div>
+</figure>
 <section id="modes" aria-label="중복 기준"></section>
 <div id="count" aria-live="polite"></div>
 <div id="list"></div>
@@ -72,6 +93,58 @@ function add(parent,tag,text=""){
   return el;
 }
 $("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"제외 검색어 적용 후 · 동명이인 포함 가능";
+function monthIndex(day){
+  const [year,month]=day.split("-").map(Number);
+  return year*12+month-1;
+}
+function monthLabel(index){
+  return Math.floor(index/12)+"."+String(index%12+1).padStart(2,"0");
+}
+function monthlyChart(groups,start,end){
+  const counts=new Map();
+  let missing=0;
+  for(const group of groups.values()){
+    const dated=group.find(row=>row.date);
+    if(!dated){missing++;continue}
+    const month=monthIndex(dated.date);
+    counts.set(month,(counts.get(month)||0)+1);
+  }
+  const months=[...counts.keys()].sort((a,b)=>a-b);
+  const low=start?monthIndex(start):months[0];
+  const high=end?monthIndex(end):months.at(-1);
+  const bars=$("#bars");
+  bars.replaceChildren();
+  bars.hidden=!months.length;
+  $("#chartNote").textContent="게시월 기준 · 필터 전체 고유 문서 "+fmt(groups.size-missing)+"건 · 게시일 미상 "+fmt(missing)+"건 제외";
+  if(!months.length){
+    $("#range").textContent="표시할 게시일 없음";
+    $("#older").disabled=$("#newer").disabled=true;
+    return;
+  }
+  const max=Math.max(...counts.values());
+  function draw(last){
+    const first=Math.max(low,last-11);
+    $("#range").textContent=monthLabel(first)+" – "+monthLabel(last);
+    $("#older").disabled=first<=low;
+    $("#newer").disabled=last>=high;
+    $("#older").onclick=()=>draw(first-1);
+    $("#newer").onclick=()=>draw(Math.min(high,last+12));
+    bars.replaceChildren();
+    for(let month=first;month<=last;month++){
+      const count=counts.get(month)||0;
+      const col=add(bars,"div");
+      col.className="month"+(count===max?" peak":"");
+      col.setAttribute("role","listitem");
+      col.title=monthLabel(month)+" · "+fmt(count)+"건";
+      col.setAttribute("aria-label",col.title);
+      add(col,"b",fmt(count));
+      add(col,"i").style.height=(count?Math.max(2,164*count/max):0)+"px";
+      add(col,"span",monthLabel(month));
+    }
+    $("#plot").scrollLeft=$("#plot").scrollWidth;
+  }
+  draw(high);
+}
 function render(){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;
@@ -109,6 +182,7 @@ function render(){
     else duplicates.push(row);
     groups.get(row.key).push(row);
   }
+  monthlyChart(groups,basis==="date"?start:"",basis==="date"?end:"");
   const unique=Array.from(groups.values(),group=>group[0]);
   for(const row of unique){
     if(!row.hash) continue;
