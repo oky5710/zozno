@@ -40,6 +40,8 @@ def render(root, published, other_junho, matched, cfg):
     data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
     schedule = json.dumps(list(events()), ensure_ascii=False).replace("<", r"\u003c")
     music = json.dumps(catalog(root), ensure_ascii=False).replace("<", r"\u003c")
+    stats = Path(__file__).with_name("lyrics-stats.json").read_text(encoding="utf-8")
+    template = template.replace("/*LYRICS*/", stats.replace("<", r"\u003c"))
     return template.replace("/*MUSIC*/", music).replace("/*EVENTS*/", schedule).replace("/*ROWS*/", data)
 
 

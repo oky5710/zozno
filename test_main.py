@@ -228,3 +228,14 @@ class Pipeline(unittest.TestCase):
             self.assertNotIn("https://a.kr/1",page)
             self.assertIn("https://a.kr/2",page)
             self.assertEqual(main.prepare(root), [(None,"ZOZNO 공연")])
+
+    def test_lyric_stats(self):
+        from lyrics import TRACKS, OUTPUT, count_words
+        from keywords import analyzer
+        import json
+        stats = json.loads(OUTPUT.read_text(encoding="utf-8"))
+        self.assertEqual({k:v["id"] for k,v in stats.items()}, TRACKS)
+        self.assertTrue(all(s["counts"]["명사"] for s in stats.values()))
+        words = count_words(analyzer(()), "밤을 지나 밤이 온다")
+        self.assertEqual(words["명사"]["밤"], 2)
+        self.assertIn("오다", words["동사"])

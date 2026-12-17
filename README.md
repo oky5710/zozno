@@ -119,3 +119,9 @@ Next.js 화면을 새로고침하거나 프로젝트 루트에서 `uv run python
 - [공식 전곡 듣기](https://zozno.kr/music) 12곡의 곡명이 제목·요약에 나타난 문서를 센다. 일반명사와 동명곡은 오탐이 가능하고 요약에 없는 언급은 누락된다. 건수를 눌러 표본을 확인한다.
 - 선택 사항으로 Google Cloud에서 YouTube Data API v3를 활성화하고 프로젝트 루트 .env에 YOUTUBE_API_KEY를 추가한다. `uv run python main.py youtube-views` 후 새로고침한다. songs.json의 연결 영상별 공개 누적 조회수를 data/naver/video-views.json에 저장한다. 기간별 재생수나 전체 스트리밍 수가 아니며, 조회되지 않은 값은 비워 둔다.
 - `uv run python main.py analyze`는 화면 필터와 별개로 전체 분석 대상의 keywords.csv, songs.csv, cloud.png 및 월별 결과를 data/naver에 저장한다. macOS에서는 설정한 폰트가 없으면 시스템 한글 폰트를 찾는다.
+
+## 가사 속 단어
+
+공식 전곡 듣기 12곡(참여곡 Oasis 포함)의 벅스 가사를 Kiwi로 분석했다. 화면에서 곡과 품사를 선택하고 단어를 눌러 곡별 횟수와 벅스 출처를 확인한다. 가사에 적힌 후렴 반복과 한 글자 단어를 포함한다. 명사(NNG·NNP), 동사(VV), 형용사(VA), 외국어(SL)를 세며 동사·형용사는 기본형으로 합친다. 조사, 어미, 대명사 등은 제외한다. 자동 분석이라 동음이의어나 구어체가 잘못 분류될 수 있다.
+
+저장소에는 원문 없이 곡별 집계와 벅스 트랙 ID만 lyrics-stats.json에 저장한다. 집계 갱신이 필요하면 사용 권한이 있는 가사를 data/lyrics/트랙ID.txt에 UTF-8로 준비한 뒤 `uv run python lyrics.py`를 실행한다.
