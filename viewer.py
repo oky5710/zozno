@@ -20,11 +20,11 @@ def render(root, published, other_junho, matched, cfg):
             item = json.loads(payload)
             title = clean(item.get("title"))
             summary = clean(item.get("description"))
-            if excluded_context(title + " " + summary, cfg):
+            if excluded_context(title + " " + summary, cfg) or other_junho(title + " " + summary):
                 continue
             key = normalize(item.get("link") or "") or f"missing:{raw_id}"
             rows.append(dict(key=key, hash=fingerprint(title, summary),
-                             other=other_junho(title + " " + summary), source=source, query=query, collected=collected[:16].replace("T", " "),
+                             source=source, query=query, collected=collected[:16].replace("T", " "),
                              title=title, summary=summary,
                              link=item.get("link") or "", date=published(item) or ""))
     eligible = {}

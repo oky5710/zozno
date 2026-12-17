@@ -97,7 +97,6 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <div><small>채널별 수집 건수 · URL 중복 포함</small></div>
 <nav aria-label="채널"></nav>
 <section>
-<label><input type="checkbox" id="include"> 2PM 준호 후보 포함</label>
 <input type="search" id="term" placeholder="제목과 요약에서 검색" aria-label="제목과 요약 검색">
 <select id="query" aria-label="수집 검색어"></select>
 <select id="sort" aria-label="정렬"><option value="new">최근 수집순</option><option value="date">최근 게시순</option></select>
@@ -367,7 +366,6 @@ $("#clearPeriod").onclick=()=>selectPeriod(null);
 function render(keepChart=false){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;
-  const visible=rows.filter(r=>$("#include").checked||!r.other);
   const start=$("#start").value, end=$("#end").value, basis=$("#basis").value;
   const invalid=start && end && start>end;
   const hint=$("#hint");
@@ -375,7 +373,7 @@ function render(keepChart=false){
   hint.textContent=invalid?"종료일을 시작일과 같거나 이후로 설정하세요.":
     (start||end)?"한국 시간 기준 · 시작일과 종료일 포함"+(basis==="date"?" · 게시일 미상 제외":""):
     "전체 기간 · 게시일 미상 포함";
-  const matches=visible.filter(r=>{
+  const matches=rows.filter(r=>{
     const day=r[basis].slice(0,10);
     if((start||end) && (!day || (start && day<start) || (end && day>end))) return false;
     return !term||(r.title+" "+r.summary).toLowerCase().includes(term);
@@ -385,7 +383,7 @@ function render(keepChart=false){
   const counts=new Map();
   for(const r of matches.filter(inChannel)) counts.set(r.query,(counts.get(r.query)||0)+1);
   $("#query").replaceChildren(new Option("모든 검색어",""));
-  for(const q of new Set(visible.map(r=>r.query))) $("#query").add(new Option(q+" ("+fmt(counts.get(q)||0)+")",q));
+  for(const q of new Set(rows.map(r=>r.query))) $("#query").add(new Option(q+" ("+fmt(counts.get(q)||0)+")",q));
   $("#query").value=query;
   $("nav").replaceChildren();
   for(const [key,label] of Object.entries(labels)){
@@ -475,12 +473,12 @@ function render(keepChart=false){
   $("#next").disabled=page+1>=pages;
 }
 function refresh(){listPeriod=null;page=0;render()}
-$("#include").onchange=$("#term").oninput=$("#query").onchange=refresh;
+$("#term").oninput=$("#query").onchange=refresh;
 $("#sort").onchange=()=>{page=0;render(true)};
 function clearDates(){ $("#start").value=$("#end").value="" }
 $("#clearDates").onclick=()=>{clearDates();refresh()};
 $("#start").onchange=$("#end").onchange=$("#basis").onchange=refresh;
-$("#reset").onclick=()=>{unit="month";clearDates();$("#basis").value="date";mode="unique";$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
+$("#reset").onclick=()=>{unit="month";clearDates();$("#basis").value="date";mode="unique";channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
 for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render(true);$("#count").scrollIntoView()};
 render();
 </script>
