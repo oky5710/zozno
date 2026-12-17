@@ -63,7 +63,10 @@ td a{text-decoration:underline;text-underline-offset:3px}
 .month .bar[aria-pressed=true]{background:#e5ebff;color:#213dae}
 .month .bar[aria-pressed=true] i{background:#213dae}
 .month .bar:focus-visible{outline:2px solid #334fc4;outline-offset:-2px}
-#clearMonth{margin-top:15px;color:#2648a4;background:#edf2ff}
+#clearPeriod{margin-top:15px;color:#2648a4;background:#edf2ff}
+#units{gap:3px;background:#eff2fa;padding:3px;border-radius:10px}
+#units button{border:0;padding:6px 12px;font-size:14px}
+#units button[aria-pressed=false]{background:transparent}
 </style>
 <header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER · 로컬 데이터</small></div></header>
 <main>
@@ -87,11 +90,14 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </section>
 <figure>
 <figcaption>
-<div><h2>월별 언급량</h2><small id="chartNote"></small></div>
+<div><section><h2 id="chartTitle">월별 언급량</h2>
+<section id="units" aria-label="집계 단위">
+<button data-unit="month">월별</button><button data-unit="day">일별</button><button data-unit="year">연도별</button>
+</section></section><small id="chartNote"></small></div>
 <section><button id="older" aria-label="이전 12개월">‹</button><span id="range"></span><button id="newer" aria-label="다음 12개월">›</button></section>
 </figcaption>
 <div id="plot"><div id="bars" role="list" aria-label="월별 고유 문서 수"></div></div>
-<small>막대를 누르면 해당 월의 문서만 표시됩니다. 🟠 공연 시작 월 · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
+<small>막대를 누르면 해당 기간의 문서만 표시됩니다. 🟠 공연 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
 <details id="calendar">
 <summary>공연 일정</summary>
 <section><button id="allEvents">전체 기간</button><label><input type="checkbox" id="extras"> 방송·강연 등 기타 기록 포함</label></section>
@@ -99,7 +105,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <div><table><thead><tr><th>공연 일시</th><th>공연명</th><th>장소</th><th>분류</th></tr></thead><tbody id="schedule"></tbody></table></div>
 </details>
 </figure>
-<button hidden id="clearMonth"></button>
+<button hidden id="clearPeriod"></button>
 <section id="modes" aria-label="중복 기준"></section>
 <div id="count" aria-live="polite"></div>
 <div id="list"></div>
@@ -119,19 +125,31 @@ function add(parent,tag,text=""){
   return el;
 }
 $("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"제외 검색어 적용 후 · 동명이인 포함 가능";
-function monthIndex(day){
-  const [year,month]=day.slice(0,7).split("-").map(Number);
+let unit="month";
+const windows={month:[12,"12개월"],day:[14,"14일"],year:[10,"10년"]};
+function periodIndex(date){
+  if(unit==="year") return Number(date.slice(0,4));
+  if(unit==="day"){
+    if(!/^\d{4}-\d{2}-\d{2}/.test(date)||date.includes("쯤")) return null;
+    return Date.parse(date.slice(0,10)+"T00:00:00Z")/86400000;
+  }
+  const [year,month]=date.slice(0,7).split("-").map(Number);
   return year*12+month-1;
 }
-function monthLabel(index){
+function periodLabel(index){
+  if(unit==="year") return index+"년";
+  if(unit==="day") return new Date(index*86400000).toISOString().slice(0,10).replaceAll("-",".");
   return Math.floor(index/12)+"."+String(index%12+1).padStart(2,"0");
 }
-let selectedMonth=null;
+for(const button of document.querySelectorAll("#units button")){
+  button.onclick=()=>{unit=button.dataset.unit;refresh()};
+}
+let selectedPeriod=null;
 function showSchedule(month){
-  selectedMonth=month;
+  selectedPeriod=month;
   const selected=events.filter(([date,,,,mark])=>(mark||$("#extras").checked)
-    && (month===null||monthIndex(date)===month));
-  $("#calendar summary").textContent=(month===null?"전체":monthLabel(month))+" 공연 일정 · "+selected.length+"건";
+    && (month===null||periodIndex(date)===month));
+  $("#calendar summary").textContent=(month===null?"전체":periodLabel(month))+" 공연 일정 · "+selected.length+"건";
   $("#schedule").replaceChildren();
   for(const [date,title,venue,category,,url] of selected){
     const row=add($("#schedule"),"tr");
@@ -141,27 +159,38 @@ function showSchedule(month){
     add(row,"td",venue); add(row,"td",category);
   }
   for(const b of document.querySelectorAll(".month .gig"))
-    b.setAttribute("aria-pressed",String(month)===b.dataset.month);
+    b.setAttribute("aria-pressed",String(month)===b.dataset.period);
 }
 $("#allEvents").onclick=()=>showSchedule(null);
-$("#extras").onchange=()=>showSchedule(selectedMonth);
-function monthlyChart(groups,start,end){
+$("#extras").onchange=()=>showSchedule(selectedPeriod);
+function periodChart(groups,start,end){
+  const [size,span]=windows[unit];
+  for(const button of document.querySelectorAll("#units button")){
+    const active=button.dataset.unit===unit;
+    button.setAttribute("aria-pressed",active);
+    if(active){
+      $("#chartTitle").textContent=button.textContent+" 언급량";
+      $("#bars").setAttribute("aria-label",button.textContent+" 고유 문서 수");
+    }
+  }
+  $("#older").setAttribute("aria-label","이전 "+span);
+  $("#newer").setAttribute("aria-label","다음 "+span);
   showSchedule(null);
   const counts=new Map();
   let missing=0;
   for(const group of groups.values()){
     const dated=group.find(row=>row.date);
     if(!dated){missing++;continue}
-    const month=monthIndex(dated.date);
+    const month=periodIndex(dated.date);
     counts.set(month,(counts.get(month)||0)+1);
   }
   const months=[...counts.keys()].sort((a,b)=>a-b);
-  const low=start?monthIndex(start):months[0];
-  const high=end?monthIndex(end):months.at(-1);
+  const low=start?periodIndex(start):months[0];
+  const high=end?periodIndex(end):months.at(-1);
   const bars=$("#bars");
   bars.replaceChildren();
   bars.hidden=!months.length;
-  $("#chartNote").textContent="게시월 기준 · 필터 전체 고유 문서 "+fmt(groups.size-missing)+"건 · 게시일 미상 "+fmt(missing)+"건 제외";
+  $("#chartNote").textContent="게시일 기준 · 필터 전체 고유 문서 "+fmt(groups.size-missing)+"건 · 게시일 미상 "+fmt(missing)+"건 제외";
   if(!months.length){
     $("#range").textContent="표시할 게시일 없음";
     $("#older").disabled=$("#newer").disabled=true;
@@ -169,36 +198,36 @@ function monthlyChart(groups,start,end){
   }
   const max=Math.max(...counts.values());
   function draw(last){
-    if(listMonth!==null) selectMonth(null);
-    const first=Math.max(low,last-11);
-    $("#range").textContent=monthLabel(first)+" – "+monthLabel(last);
+    if(listPeriod!==null) selectPeriod(null);
+    const first=Math.max(low,last-size+1);
+    $("#range").textContent=periodLabel(first)+" – "+periodLabel(last);
     $("#older").disabled=first<=low;
     $("#newer").disabled=last>=high;
     $("#older").onclick=()=>draw(first-1);
-    $("#newer").onclick=()=>draw(Math.min(high,last+12));
+    $("#newer").onclick=()=>draw(Math.min(high,last+size));
     bars.replaceChildren();
     for(let month=first;month<=last;month++){
       const count=counts.get(month)||0;
       const col=add(bars,"div");
       col.className="month"+(count===max?" peak":"");
       col.setAttribute("role","listitem");
-      col.title=monthLabel(month)+" · "+fmt(count)+"건";
+      col.title=periodLabel(month)+" · "+fmt(count)+"건";
       col.setAttribute("aria-label",col.title);
       const bar=add(col,"button");
       bar.className="bar";
-      bar.dataset.month=String(month);
+      bar.dataset.period=String(month);
       bar.setAttribute("aria-label",col.title+" 문서 보기");
       bar.setAttribute("aria-pressed","false");
-      bar.onclick=()=>selectMonth(listMonth===month?null:month);
+      bar.onclick=()=>selectPeriod(listPeriod===month?null:month);
       add(bar,"b",fmt(count));
       add(bar,"i").style.height=(count?Math.max(2,164*count/max):0)+"px";
-      add(bar,"span",monthLabel(month));
-      const gigs=events.filter(([date,,,,mark])=>mark && monthIndex(date)===month);
+      add(bar,"span",unit==="day"?periodLabel(month).slice(5):periodLabel(month));
+      const gigs=events.filter(([date,,,,mark])=>mark && periodIndex(date)===month);
       if(gigs.length){
         const button=add(col,"button","● "+gigs.length);
-        button.className="gig";button.dataset.month=String(month);
+        button.className="gig";button.dataset.period=String(month);
         button.title=gigs.map(([date,title,venue])=>[date,title,venue].join(" · ")).join("\n");
-        button.setAttribute("aria-label",monthLabel(month)+" 공연 "+gigs.length+"건 보기");
+        button.setAttribute("aria-label",periodLabel(month)+" 공연 "+gigs.length+"건 보기");
         button.onclick=()=>{
           showSchedule(month);
           $("#calendar").open=true;
@@ -207,21 +236,21 @@ function monthlyChart(groups,start,end){
         };
       }
     }
-    if(selectedMonth!==null) showSchedule(null);
+    if(selectedPeriod!==null) showSchedule(null);
     $("#plot").scrollLeft=$("#plot").scrollWidth;
   }
   draw(high);
 }
-let listMonth=null;
-function selectMonth(month){
-  listMonth=month;
+let listPeriod=null;
+function selectPeriod(month){
+  listPeriod=month;
   page=0;
   if(month!==null) mode="unique";
   for(const b of document.querySelectorAll(".bar"))
-    b.setAttribute("aria-pressed",String(month)===b.dataset.month);
+    b.setAttribute("aria-pressed",String(month)===b.dataset.period);
   render(true);
 }
-$("#clearMonth").onclick=()=>selectMonth(null);
+$("#clearPeriod").onclick=()=>selectPeriod(null);
 function render(keepChart=false){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;
@@ -259,16 +288,16 @@ function render(keepChart=false){
 
     groups.get(row.key).push(row);
   }
-  if(!keepChart) monthlyChart(groups,basis==="date"?start:"",basis==="date"?end:"");
-  $("#clearMonth").hidden=listMonth===null;
-  if(listMonth!==null){
-    $("#clearMonth").textContent=monthLabel(listMonth)+" 게시 문서 · 월 선택 해제 ×";
+  if(!keepChart) periodChart(groups,basis==="date"?start:"",basis==="date"?end:"");
+  $("#clearPeriod").hidden=listPeriod===null;
+  if(listPeriod!==null){
+    $("#clearPeriod").textContent=periodLabel(listPeriod)+" 게시 문서 · 기간 선택 해제 ×";
     for(const [key,group] of groups){
       const dated=group.find(r=>r.date);
-      if(!dated || monthIndex(dated.date)!==listMonth) groups.delete(key);
-      else groups.set(key,group.filter(r=>r.date && monthIndex(r.date)===listMonth));
+      if(!dated || periodIndex(dated.date)!==listPeriod) groups.delete(key);
+      else groups.set(key,group.filter(r=>r.date && periodIndex(r.date)===listPeriod));
     }
-    scope=scope.filter(r=>groups.has(r.key)&&r.date&&monthIndex(r.date)===listMonth);
+    scope=scope.filter(r=>groups.has(r.key)&&r.date&&periodIndex(r.date)===listPeriod);
   }
   const duplicates=Array.from(groups.values()).flatMap(group=>group.slice(1));
   const unique=Array.from(groups.values(),group=>group[0]);
@@ -331,13 +360,13 @@ function render(keepChart=false){
   $("#prev").disabled=!page;
   $("#next").disabled=page+1>=pages;
 }
-function refresh(){listMonth=null;page=0;render()}
+function refresh(){listPeriod=null;page=0;render()}
 $("#include").onchange=$("#term").oninput=$("#query").onchange=refresh;
 $("#sort").onchange=()=>{page=0;render(true)};
 function clearDates(){ $("#start").value=$("#end").value="" }
 $("#clearDates").onclick=()=>{clearDates();refresh()};
 $("#start").onchange=$("#end").onchange=$("#basis").onchange=refresh;
-$("#reset").onclick=()=>{clearDates();$("#basis").value="date";mode="unique";$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
+$("#reset").onclick=()=>{unit="month";clearDates();$("#basis").value="date";mode="unique";$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
 for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render(true);$("#count").scrollIntoView()};
 render();
 </script>
