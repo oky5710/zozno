@@ -29,11 +29,22 @@ time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #modes{margin-top:20px;gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
 details{margin-top:12px;font-size:13px;color:#53617a}
 summary{color:#334fc4;cursor:pointer;font-weight:600}
+#period{margin:18px 0 6px}
+#period label{display:flex;align-items:center;gap:8px}
+#hint{display:block;margin-bottom:14px}
+#hint.error{color:#b42318}
 </style>
 <header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER · 로컬 데이터</small></div></header>
 <main>
 <h1>수집 결과</h1>
 <small id="notice"></small>
+<section id="period" aria-label="기간 필터">
+<select id="basis" aria-label="날짜 기준"><option value="date">게시일 기준</option><option value="collected">수집일 기준</option></select>
+<label>시작일 <input type="date" id="start"></label>
+<label>종료일 <input type="date" id="end"></label>
+<button id="clearDates">전체 기간</button>
+</section>
+<small id="hint" role="status"></small>
 <div><small>채널별 수집 건수 · URL 중복 포함</small></div>
 <nav aria-label="채널"></nav>
 <section>
@@ -65,7 +76,18 @@ function render(){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;
   const visible=rows.filter(r=>$("#include").checked||!r.other);
-  const matches=visible.filter(r=>!term||(r.title+" "+r.summary).toLowerCase().includes(term));
+  const start=$("#start").value, end=$("#end").value, basis=$("#basis").value;
+  const invalid=start && end && start>end;
+  const hint=$("#hint");
+  hint.classList.toggle("error",Boolean(invalid));
+  hint.textContent=invalid?"종료일을 시작일과 같거나 이후로 설정하세요.":
+    (start||end)?"한국 시간 기준 · 시작일과 종료일 포함"+(basis==="date"?" · 게시일 미상 제외":""):
+    "전체 기간 · 게시일 미상 포함";
+  const matches=visible.filter(r=>{
+    const day=r[basis].slice(0,10);
+    if((start||end) && (!day || (start && day<start) || (end && day>end))) return false;
+    return !term||(r.title+" "+r.summary).toLowerCase().includes(term);
+  });
   const filtered=matches.filter(r=>!query||r.query===query);
   const inChannel=r=>channel==="all"||r.source===channel;
   const counts=new Map();
@@ -149,7 +171,10 @@ function render(){
 }
 function refresh(){page=0;render()}
 $("#include").onchange=$("#term").oninput=$("#query").onchange=$("#sort").onchange=refresh;
-$("#reset").onclick=()=>{mode="unique";$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
+function clearDates(){ $("#start").value=$("#end").value="" }
+$("#clearDates").onclick=()=>{clearDates();refresh()};
+$("#start").onchange=$("#end").onchange=$("#basis").onchange=refresh;
+$("#reset").onclick=()=>{clearDates();$("#basis").value="date";mode="unique";$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
 for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render();$("#count").scrollIntoView()};
 render();
 </script>
