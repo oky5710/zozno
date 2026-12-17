@@ -6,6 +6,7 @@ import sqlite3
 import webbrowser
 from contextlib import closing
 from pathlib import Path
+from storage import active_rows
 
 
 def clean(value):
@@ -16,8 +17,7 @@ def build(root, published, other_junho):
     uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
     rows = []
     with closing(sqlite3.connect(uri, uri=True)) as db:
-        for source, query, collected, payload in db.execute(
-                "SELECT source,query,collected,item FROM raw ORDER BY id DESC"):
+        for _, source, query, collected, payload in active_rows(db, newest_first=True):
             item = json.loads(payload)
             title = clean(item.get("title"))
             summary = clean(item.get("description"))

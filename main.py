@@ -1,5 +1,5 @@
 import argparse, csv, html, json, os, re, tomllib
-from storage import database, collection
+from storage import database, collection, active_rows
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -165,7 +165,7 @@ def prepare(root):
         raise SystemExit("저장된 데이터가 없습니다. 먼저 collect를 실행하세요.")
     with database(root) as db, db:
         db.execute("DELETE FROM documents")
-        for raw_id,source,payload in db.execute("SELECT id,source,item FROM raw ORDER BY id"):
+        for raw_id, source, _, _, payload in active_rows(db):
             item = json.loads(payload)
             body = " ".join(item.get(k,"") for k in ("title","description"))
             body = " ".join(html.unescape(re.sub("<[^>]+>","",body)).split())

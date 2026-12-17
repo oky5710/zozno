@@ -112,3 +112,18 @@ class Pipeline(unittest.TestCase):
         self.assertTrue(main.matched("좋아서 하는 밴드 조준호와 2PM 준호"))
         self.assertTrue(main.matched("ZOZNO와 투피엠 준호"))
         self.assertTrue(main.matched("가수 조준호 단독 공연"))
+
+    def test_retired_query(self):
+        import viewer
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            main.save_raw(root, [
+                ("blog", "조 준호 가수", dict(title="가수 조준호 예전결과", link="https://a.kr")),
+                ("news", "조준호 가수", dict(title="가수 조준호 공연", link="https://b.kr")),
+            ])
+            page = viewer.build(root, main.published, main.other_junho).read_text()
+            self.assertNotIn("조 준호 가수", page)
+            self.assertIn("조준호 가수", page)
+            self.assertEqual(main.prepare(root), [(None, "가수 조준호 공연")])
+            with main.database(root) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 2)

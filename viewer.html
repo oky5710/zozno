@@ -55,7 +55,7 @@ function add(parent,tag,text=""){
   parent.append(el);
   return el;
 }
-$("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"전체 수집 이력 기준 · 중복 및 동명이인 포함";
+$("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"제외 검색어 적용 후 · 중복 및 동명이인 포함";
 function render(){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;

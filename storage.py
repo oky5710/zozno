@@ -96,3 +96,11 @@ def collection(root, policy, pages, now):
                 db.execute("""UPDATE collection_runs SET status='failed',finished_at=?,error=?
                               WHERE id=?""", (now(), type(exc).__name__, run))
             raise
+
+
+def active_rows(db, *, newest_first=False):
+    order = "DESC" if newest_first else "ASC"
+    return db.execute(
+        f"SELECT id,source,query,collected,item FROM raw WHERE query <> ? ORDER BY id {order}",
+        ("조 준호 가수",),
+    )
