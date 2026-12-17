@@ -219,7 +219,10 @@ if __name__ == "__main__":
     elif args.mode == "check-api":
         raise SystemExit(0 if check_api() else 1)
     elif args.mode == "init-db":
+        from events import sync_events
         with database(root) as db:
+            with db:
+                sync_events(db)
             print(root / "mentions.db", db.execute("PRAGMA integrity_check").fetchone()[0])
     elif args.mode == "collect":
         try:

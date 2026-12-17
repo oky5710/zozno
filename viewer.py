@@ -1,3 +1,4 @@
+from events import events
 """Build a self-contained, offline snapshot of collected search results."""
 from dedup import clean, normalize, fingerprint
 import json
@@ -23,7 +24,8 @@ def render(root, published, other_junho):
                              link=item.get("link") or "", date=published(item) or ""))
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
     data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
-    return template.replace("/*ROWS*/", data)
+    schedule = json.dumps(list(events()), ensure_ascii=False).replace("<", r"\u003c")
+    return template.replace("/*EVENTS*/", schedule).replace("/*ROWS*/", data)
 
 
 def build(root, published, other_junho):

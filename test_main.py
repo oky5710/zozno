@@ -162,3 +162,13 @@ class Pipeline(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT count(DISTINCT fingerprint) FROM documents").fetchone(), (1,))
                 self.assertEqual(db.execute("SELECT raw_id FROM documents WHERE url=?", (url,)).fetchone(), (2,))
                 self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())
+
+    def test_event_import(self):
+        import events
+        with tempfile.TemporaryDirectory() as tmp, main.database(Path(tmp)) as db:
+            with db:
+                events.sync_events(db)
+                events.sync_events(db)
+            self.assertEqual(db.execute("SELECT count(*) FROM live_events").fetchone()[0],
+                             len(list(events.events())))
+            self.assertEqual(db.execute("SELECT count(*) FROM raw_documents").fetchone()[0], 0)
