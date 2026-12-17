@@ -1,3 +1,4 @@
+from filters import excluded_context
 from events import events
 from keywords import extract
 from songs import catalog, mentions
@@ -19,6 +20,8 @@ def render(root, published, other_junho, matched, cfg):
             item = json.loads(payload)
             title = clean(item.get("title"))
             summary = clean(item.get("description"))
+            if excluded_context(title + " " + summary, cfg):
+                continue
             key = normalize(item.get("link") or "") or f"missing:{raw_id}"
             rows.append(dict(key=key, hash=fingerprint(title, summary),
                              other=other_junho(title + " " + summary), source=source, query=query, collected=collected[:16].replace("T", " "),

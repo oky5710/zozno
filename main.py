@@ -1,3 +1,4 @@
+from filters import excluded_context
 import argparse, csv, html, json, os, re, tomllib
 from storage import database, collection, active_rows
 from datetime import datetime, timezone, timedelta
@@ -27,6 +28,8 @@ def other_junho(text):
 
 
 def matched(text):
+    if excluded_context(text, cfg):
+        return False
     if other_junho(text):
         return False
     s = compact(text)

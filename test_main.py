@@ -198,3 +198,17 @@ class Pipeline(unittest.TestCase):
             update_views(root)
             self.assertEqual(catalog(root)["views"], {"xtest":350})
             self.assertNotIn("private",(root/"video-views.json").read_text())
+
+    def test_masked_singer(self):
+        import viewer
+        self.assertTrue(main.matched("가수 조준호 공연"))
+        self.assertTrue(main.matched("ZOZNO 복면가왕 리뷰"))
+        self.assertFalse(main.matched("복면가왕 조준호 가수"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            main.save_raw(root, [("news", "zozno", dict(title="ZOZNO 조 준호",
+                description="<b>복면</b> 가왕", link="https://example.org/1"))])
+            self.assertNotIn("복면", viewer.render(root, main.published, main.other_junho, main.matched, main.cfg))
+            self.assertEqual(main.prepare(root), [])
+            with main.database(root) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 1)
