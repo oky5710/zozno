@@ -32,7 +32,7 @@ uv run python main.py analyze
  기본 6개 질의 × 3종 검색으로 최대 18회 요청한다(재시도 제외). 각 질의당 100건씩 최대 10페이지까지 설정할 수 있다. 재실행 시 원본은 누적된다. 요청 실패 시 해당 실행의 DB 변경은 취소되며 CSV는 불완전할 수 있다.
 
 - search.toml에서 이름, 문맥, 별칭, 추가 질의, 제외어, 불용어를 관리한다. 별칭은 단독으로 통과한다. 그 외에는 이름과 문맥이 함께 있고 제외어가 없어야 한다. 공백과 대소문자를 무시한다. 동명이인은 규칙 기반이므로 표본 검수가 필요하다.
-- data/naver/raw-*.csv 및 mentions.db의 raw에 검색어, 정책, 수집 시각, 원본 JSON을 보존한다. 원본은 외부에 공개하지 않는다.
+- data/naver/raw-*.csv 및 mentions.db의 raw 뷰에서 조회할 수 있도록 검색어, 정책, 수집 시각, 원본 JSON을 보존한다. 원본은 외부에 공개하지 않는다.
 - documents에는 추적 파라미터 등을 제거한 URL 또는 공백과 대소문자를 무시한 제목·요약이 동일하면 최초 문서만 남긴다. 유사 문서 판별은 추후 작업이다.
 - keywords.csv와 cloud.png는 Kiwi 명사·외국어 빈도 상위 최대 50개를 사용한다. 키워드가 없으면 워드클라우드는 생성하지 않는다.
 - monthly.csv와 monthly.png는 게시월(한국 시간) 기준이다. 날짜가 없는 웹 문서 등은 키워드 분석에만 포함한다.
@@ -40,3 +40,23 @@ uv run python main.py analyze
 ## 다음 단계
 
 실제 결과에서 동명이인 오분류와 검색 누락을 점검하고 공식·팬 콘텐츠 분류, TF-IDF와 감성 검증을 진행한다. 이후 YouTube와 SNS, 자동 수집, PostgreSQL, Next.js와 D3 대시보드로 확장한다.
+
+## SQLite 저장소
+
+프로젝트 폴더에서 `uv run python main.py init-db`를 실행하면 API 호출 없이 `data/naver/mentions.db`를 준비하고 무결성을 검사한다. 성공하면 경로와 `ok`가 표시된다. 별도 DB 서버는 필요 없다.
+
+| 테이블 | 저장 내용 |
+| --- | --- |
+| collection_runs | 실행 시각, 수집 정책, 요청 페이지 수, 상태, 저장 건수, 실패 유형 |
+| search_queries | 결과가 있는 검색 채널·검색어·정책 조합 |
+| raw_documents | 실행과 검색 조건에 연결된 원본 JSON과 수집 시각 |
+| documents | analyze가 갱신하는 중복 제거 결과와 원본 ID |
+
+기존 DB는 처음 열 때 한 번 자동 전환된다. 전환 전에 DB를 닫고 파일을 복사해 두면 이전 버전으로 복구할 수 있다. 과거 실행은 구분할 수 없어 legacy 한 건으로 묶는다. 기존 정제 문서의 원본 ID는 다음 분석에서 채워진다. raw 뷰에서 검색어와 원본을 함께 조회할 수 있다. 수집 오류 시 해당 실행의 원본 저장을 취소하고 실패 이력을 남긴다.
+
+SQLite Viewer에서 DB를 열거나 SQL 편집기에서 최근 실행을 확인할 수 있다.
+
+```sql
+SELECT id, started_at, status, row_count, error
+FROM collection_runs ORDER BY id DESC LIMIT 10;
+```

@@ -46,6 +46,40 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(rows[-1]["published"], "")
             with sqlite3.connect(root / "mentions.db") as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 7)
-                self.assertIsNone(db.execute("SELECT name FROM sqlite_master WHERE name='documents'").fetchone())
+                self.assertEqual(db.execute("SELECT count(*) FROM documents").fetchone()[0], 0)
             main.prepare(root)
             self.assertEqual(list(root.glob("raw-*.csv")), [path])
+
+    def test_migration(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with sqlite3.connect(root / "mentions.db") as db:
+                db.executescript("""
+                CREATE TABLE raw(source,query,collected,policy,item);
+                INSERT INTO raw VALUES('news','zozno','2026-01-01','{}','{}');
+                CREATE TABLE documents(url,source,published,body,fingerprint);
+                INSERT INTO documents VALUES('u','news',NULL,'body','body');
+                """)
+            db.close()
+            for _ in range(2):
+                with main.database(root) as db:
+                    self.assertEqual(db.execute("SELECT status,row_count FROM collection_runs").fetchall(),
+                                     [('legacy', 1)])
+                    self.assertEqual(db.execute("SELECT query,item FROM raw").fetchall(), [('zozno','{}')])
+                    self.assertEqual(db.execute("SELECT body FROM documents").fetchall(), [('body',)])
+                    self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+    def test_failed_run(self):
+        def broken():
+            yield next(main.demo())
+            raise TimeoutError("private")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            main.save_raw(root, main.demo())
+            with self.assertRaises(TimeoutError):
+                main.save_raw(root, broken())
+            with main.database(root) as db:
+                self.assertEqual(db.execute("SELECT status,row_count,error FROM collection_runs ORDER BY id").fetchall(),
+                                 [('success',7,None),('failed',0,'TimeoutError')])
+                self.assertEqual(db.execute("SELECT count(*) FROM raw_documents").fetchone()[0], 7)

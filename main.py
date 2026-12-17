@@ -1,4 +1,5 @@
-import argparse, csv, html, json, os, re, sqlite3, tomllib
+import argparse, csv, html, json, os, re, tomllib
+from storage import database, collection
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -83,14 +84,13 @@ def csv_text(value):
     return "'" + text if text.startswith(("=", "+", "-", "@")) else text
 
 
-def save_raw(root, rows):
+def save_raw(root, rows, pages=None):
     root.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(KST)
     path = root / f"raw-{stamp:%Y%m%d-%H%M%S-%f}.csv"
     counts = dict.fromkeys(("blog", "news", "webkr"), 0)
     policy = json.dumps(cfg, ensure_ascii=False)
-    with sqlite3.connect(root / "mentions.db") as db:
-        db.execute("CREATE TABLE IF NOT EXISTS raw(source,query,collected,policy,item)")
+    with collection(root, policy, pages, lambda: datetime.now(KST).isoformat()) as insert:
         with path.open("x", encoding="utf-8-sig", newline="") as f:
             writer = csv.writer(f)
             writer.writerow(["source","query","collected","policy","item",
@@ -98,7 +98,7 @@ def save_raw(root, rows):
             for source, query, item in rows:
                 collected = datetime.now(KST).isoformat()
                 row = (source, query, collected, policy, json.dumps(item, ensure_ascii=False))
-                db.execute("INSERT INTO raw VALUES(?,?,?,?,?)", row)
+                insert(*row)
                 writer.writerow([source, csv_text(query), *row[2:],
                                  csv_text(item.get("title", "")),
                                  csv_text(item.get("description", "")),
@@ -113,16 +113,15 @@ def save_raw(root, rows):
 def prepare(root):
     if not (root / "mentions.db").exists():
         raise SystemExit("저장된 데이터가 없습니다. 먼저 collect를 실행하세요.")
-    with sqlite3.connect(root / "mentions.db") as db:
-        db.execute("DROP TABLE IF EXISTS documents")
-        db.execute("CREATE TABLE documents(url TEXT PRIMARY KEY, source, published, body, fingerprint TEXT UNIQUE)")
-        for source,payload in db.execute("SELECT source,item FROM raw ORDER BY rowid"):
+    with database(root) as db, db:
+        db.execute("DELETE FROM documents")
+        for raw_id,source,payload in db.execute("SELECT id,source,item FROM raw ORDER BY id"):
             item = json.loads(payload)
             body = " ".join(item.get(k,"") for k in ("title","description"))
             body = " ".join(html.unescape(re.sub("<[^>]+>","",body)).split())
             if matched(body) and item.get("link"):
-                db.execute("INSERT OR IGNORE INTO documents VALUES(?,?,?,?,?)",
-                           (normalize(item["link"]),source,published(item),body,compact(body)))
+                db.execute("INSERT OR IGNORE INTO documents VALUES(?,?,?,?,?,?)",
+                           (normalize(item["link"]),source,published(item),body,compact(body),raw_id))
         return db.execute("SELECT published,body FROM documents").fetchall()
 
 
@@ -167,13 +166,16 @@ def report(root, docs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["demo","collect","analyze"])
+    parser.add_argument("mode",choices=["init-db","demo","collect","analyze"])
     parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
     args = parser.parse_args()
     root = Path("data/demo" if args.mode=="demo" else "data/naver")
-    if args.mode == "collect":
+    if args.mode == "init-db":
+        with database(root) as db:
+            print(root / "mentions.db", db.execute("PRAGMA integrity_check").fetchone()[0])
+    elif args.mode == "collect":
         try:
-            save_raw(root, collect(args.pages))
+            save_raw(root, collect(args.pages), args.pages)
         except requests.RequestException as exc:
             status = exc.response.status_code if exc.response is not None else type(exc).__name__
             raise SystemExit(f"네이버 수집 실패 ({status}). 이번 DB 저장은 취소됐습니다. CSV는 일부만 저장됐을 수 있습니다.") from None
