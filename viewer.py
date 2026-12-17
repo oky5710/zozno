@@ -8,7 +8,7 @@ from pathlib import Path
 from storage import active_rows
 
 
-def build(root, published, other_junho):
+def render(root, published, other_junho):
     uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
     rows = []
     with closing(sqlite3.connect(uri, uri=True)) as db:
@@ -23,8 +23,12 @@ def build(root, published, other_junho):
                              link=item.get("link") or "", date=published(item) or ""))
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
     data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
+    return template.replace("/*ROWS*/", data)
+
+
+def build(root, published, other_junho):
     target = root / "results.html"
-    target.write_text(template.replace("/*ROWS*/", data), encoding="utf-8")
+    target.write_text(render(root, published, other_junho), encoding="utf-8")
     return target
 
 

@@ -85,3 +85,15 @@ FROM collection_runs ORDER BY id DESC LIMIT 10;
 - **내용 중복 후보**는 주소가 다른 대표 문서끼리 제목과 요약이 모두 일치한 경우다. 공백, 문장부호, 대소문자 차이를 무시한다. 그룹의 모든 문서를 표시하며 분석에도 각각 포함한다. 본문 유사도는 평가하지 않는다.
 
 카드 하단을 펼치면 같은 주소의 검색어·수집 시각과 내용이 일치하는 다른 원문 링크를 볼 수 있다. 기존 분석 결과는 `uv run python main.py analyze`로 다시 계산한다. 이때 SQLite 스키마가 버전 2로 자동 전환된다.
+
+## Next.js 로컬 조회 화면
+
+Node.js 22 또는 24와 기존 Python 환경(프로젝트 루트에서 `uv sync`)이 필요하다. 이미 수집한 데이터는 그대로 사용한다.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev만 실행한다. 새로고침할 때마다 서버가 Python 조회 화면을 다시 생성해 표시한다. 로컬 SQLite 원본이 포함되므로 외부에 공개하지 않는다. 종료하려면 Ctrl+C를 누른다.
