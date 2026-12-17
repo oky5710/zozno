@@ -17,8 +17,8 @@ class Pipeline(unittest.TestCase):
             for _ in range(2):
                 main.save_raw(Path(tmp), main.demo())
                 docs = main.prepare(Path(tmp))
-                self.assertEqual(len(docs),5)
-                self.assertEqual(sum(d is None for d,_ in docs),1)
+                self.assertEqual(len(docs),6)
+                self.assertEqual(sum(d is None for d,_ in docs),2)
 
     def test_dates_and_url(self):
         self.assertEqual(main.published(dict(pubDate="Wed, 31 Dec 2025 17:00:00 +0000")),"2026-01-01")
@@ -127,3 +127,38 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(main.prepare(root), [(None, "가수 조준호 공연")])
             with main.database(root) as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 2)
+
+    def test_url_groups_and_candidates(self):
+        import sqlite3
+        from dedup import normalize, fingerprint
+        url = "https://blog.naver.com/abc/123"
+        mobile = "http://m.blog.naver.com/abc/123/?utm_source=test"
+        self.assertEqual(normalize(mobile), url)
+        self.assertEqual(normalize("https://blog.naver.com/PostView.naver?blogId=abc&logNo=123"), url)
+        self.assertNotEqual(normalize("https://a.kr/?id=2"), normalize("https://a.kr/?id=3"))
+        self.assertIsNone(fingerprint("같은 제목", ""))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            main.save_raw(root, [
+                ("blog", "zozno", dict(title="ZOZNO", description="공연", link=url)),
+                ("blog", "조준호 가수", dict(title="ZOZNO", description="공연!", link=mobile)),
+                ("news", "zozno", dict(title="zozno", description="공 연", link=url+"4")),
+            ])
+            with sqlite3.connect(root / "mentions.db") as db:
+                db.executescript("""
+                    DROP TABLE documents;
+                    CREATE TABLE documents(url TEXT PRIMARY KEY, source TEXT, published TEXT,
+                        body TEXT, fingerprint TEXT UNIQUE, raw_id INTEGER REFERENCES raw_documents);
+                    INSERT INTO documents VALUES('old','blog',NULL,'text','hash',1);
+                    PRAGMA user_version=1;
+                """)
+            db.close()
+            with main.database(root) as db:
+                self.assertEqual(db.execute("SELECT body FROM documents").fetchone(), ("text",))
+            for _ in range(2):
+                self.assertEqual(len(main.prepare(root)), 2)
+            with main.database(root) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone(), (3,))
+                self.assertEqual(db.execute("SELECT count(DISTINCT fingerprint) FROM documents").fetchone(), (1,))
+                self.assertEqual(db.execute("SELECT raw_id FROM documents WHERE url=?", (url,)).fetchone(), (2,))
+                self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())

@@ -21,8 +21,10 @@ CREATE INDEX raw_query ON raw_documents(query_id);
 CREATE VIEW raw AS
     SELECT r.id, q.source, q.query, r.collected_at AS collected, q.policy, r.item
     FROM raw_documents r JOIN search_queries q ON q.id=r.query_id;
+"""
+DOCUMENTS = """
 CREATE TABLE documents(
-    url TEXT PRIMARY KEY, source TEXT, published TEXT, body TEXT, fingerprint TEXT UNIQUE,
+    url TEXT PRIMARY KEY, source TEXT, published TEXT, body TEXT, fingerprint TEXT,
     raw_id INTEGER REFERENCES raw_documents
 );
 """
@@ -38,7 +40,13 @@ def database(root):
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version == 0:
                 migrate(db)
-            elif version != 1:
+            elif version == 1:
+                db.execute("ALTER TABLE documents RENAME TO documents_v1")
+                db.execute(DOCUMENTS)
+                db.execute("INSERT INTO documents SELECT * FROM documents_v1")
+                db.execute("DROP TABLE documents_v1")
+                db.execute("PRAGMA user_version=2")
+            elif version != 2:
                 raise RuntimeError(f"지원하지 않는 DB 버전 {version}")
         yield db
 
@@ -49,7 +57,7 @@ def migrate(db):
         db.execute("ALTER TABLE raw RENAME TO legacy_raw")
     if "documents" in tables:
         db.execute("ALTER TABLE documents RENAME TO legacy_documents")
-    for statement in SCHEMA.strip().rstrip(";").split(";"):
+    for statement in (SCHEMA + DOCUMENTS).strip().rstrip(";").split(";"):
         db.execute(statement)
     if "raw" in tables:
         db.execute("""INSERT INTO collection_runs(started_at,finished_at,status,row_count)
@@ -64,7 +72,7 @@ def migrate(db):
         db.execute("""INSERT INTO documents(url,source,published,body,fingerprint)
                       SELECT url,source,published,body,fingerprint FROM legacy_documents""")
         db.execute("DROP TABLE legacy_documents")
-    db.execute("PRAGMA user_version=1")
+    db.execute("PRAGMA user_version=2")
 
 
 @contextmanager

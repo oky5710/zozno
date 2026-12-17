@@ -3,7 +3,7 @@ from storage import database, collection, active_rows
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qsl, urlencode
+from dedup import normalize, fingerprint, clean
 
 import requests
 from dotenv import load_dotenv
@@ -35,13 +35,6 @@ def matched(text):
     return (compact(cfg["name"]) in s
             and any(compact(c) in s for c in cfg["contexts"])
             and not any(compact(e) in s for e in cfg["exclude"]))
-
-
-def normalize(link):
-    u = urlsplit(link)
-    params = [(k,v) for k,v in parse_qsl(u.query, keep_blank_values=True)
-              if not k.lower().startswith("utm_") and k != "fbclid"]
-    return u._replace(netloc=u.netloc.lower(), fragment="", query=urlencode(params)).geturl()
 
 
 def published(item):
@@ -165,13 +158,13 @@ def prepare(root):
         raise SystemExit("저장된 데이터가 없습니다. 먼저 collect를 실행하세요.")
     with database(root) as db, db:
         db.execute("DELETE FROM documents")
-        for raw_id, source, _, _, payload in active_rows(db):
+        for raw_id, source, _, _, payload in active_rows(db, newest_first=True):
             item = json.loads(payload)
-            body = " ".join(item.get(k,"") for k in ("title","description"))
-            body = " ".join(html.unescape(re.sub("<[^>]+>","",body)).split())
+            title, summary = clean(item.get("title")), clean(item.get("description"))
+            body = f"{title} {summary}".strip()
             if matched(body) and item.get("link"):
                 db.execute("INSERT OR IGNORE INTO documents VALUES(?,?,?,?,?,?)",
-                           (normalize(item["link"]),source,published(item),body,compact(body),raw_id))
+                           (normalize(item["link"]),source,published(item),body,fingerprint(title, summary),raw_id))
         return db.execute("SELECT published,body FROM documents").fetchall()
 
 

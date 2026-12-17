@@ -1,7 +1,6 @@
 """Build a self-contained, offline snapshot of collected search results."""
-import html
+from dedup import clean, normalize, fingerprint
 import json
-import re
 import sqlite3
 import webbrowser
 from contextlib import closing
@@ -9,19 +8,17 @@ from pathlib import Path
 from storage import active_rows
 
 
-def clean(value):
-    return " ".join(html.unescape(re.sub("<[^>]+>", "", value or "")).split())
-
-
 def build(root, published, other_junho):
     uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
     rows = []
     with closing(sqlite3.connect(uri, uri=True)) as db:
-        for _, source, query, collected, payload in active_rows(db, newest_first=True):
+        for raw_id, source, query, collected, payload in active_rows(db, newest_first=True):
             item = json.loads(payload)
             title = clean(item.get("title"))
             summary = clean(item.get("description"))
-            rows.append(dict(other=other_junho(title + " " + summary), source=source, query=query, collected=collected[:16].replace("T", " "),
+            key = normalize(item.get("link") or "") or f"missing:{raw_id}"
+            rows.append(dict(key=key, hash=fingerprint(title, summary),
+                             other=other_junho(title + " " + summary), source=source, query=query, collected=collected[:16].replace("T", " "),
                              title=title, summary=summary,
                              link=item.get("link") or "", date=published(item) or ""))
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")

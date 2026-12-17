@@ -26,11 +26,15 @@ p{margin:0;color:#48546b}article{overflow-wrap:anywhere}
 time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #count{margin:24px 0 0;font-weight:650}
 @media(max-width:640px){nav button{flex-basis:45%}input[type=search]{flex-basis:100%}time{margin-left:0}article{padding:16px}header small{display:none}}
+#modes{margin-top:20px;gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
+details{margin-top:12px;font-size:13px;color:#53617a}
+summary{color:#334fc4;cursor:pointer;font-weight:600}
 </style>
 <header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER · 로컬 데이터</small></div></header>
 <main>
 <h1>수집 결과</h1>
 <small id="notice"></small>
+<div><small>채널별 수집 건수 · URL 중복 포함</small></div>
 <nav aria-label="채널"></nav>
 <section>
 <label><input type="checkbox" id="include"> 2PM 준호 후보 포함</label>
@@ -39,6 +43,7 @@ time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 <select id="sort" aria-label="정렬"><option value="new">최근 수집순</option><option value="date">최근 게시순</option></select>
 <button id="reset">초기화</button>
 </section>
+<section id="modes" aria-label="중복 기준"></section>
 <div id="count" aria-live="polite"></div>
 <div id="list"></div>
 <footer><button id="prev">← 이전</button><span id="page"></span><button id="next">다음 →</button></footer>
@@ -47,7 +52,7 @@ time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 const rows=/*ROWS*/;
 const $=s=>document.querySelector(s);
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서"};
-let channel="all", page=0;
+let mode="unique", channel="all", page=0;
 const size=20, fmt=n=>n.toLocaleString("ko-KR");
 function add(parent,tag,text=""){
   const el=document.createElement(tag);
@@ -55,7 +60,7 @@ function add(parent,tag,text=""){
   parent.append(el);
   return el;
 }
-$("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"제외 검색어 적용 후 · 중복 및 동명이인 포함";
+$("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"제외 검색어 적용 후 · 동명이인 포함 가능";
 function render(){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;
@@ -75,7 +80,29 @@ function render(){
     b.setAttribute("aria-pressed",channel===key);
     b.onclick=()=>{channel=key; refresh()};
   }
-  const results=filtered.filter(inChannel);
+  const scope=filtered.filter(inChannel);
+  const groups=new Map(), content=new Map(), duplicates=[];
+  for(const row of scope){
+    if(!groups.has(row.key)) groups.set(row.key,[]);
+    else duplicates.push(row);
+    groups.get(row.key).push(row);
+  }
+  const unique=Array.from(groups.values(),group=>group[0]);
+  for(const row of unique){
+    if(!row.hash) continue;
+    if(!content.has(row.hash)) content.set(row.hash,[]);
+    content.get(row.hash).push(row);
+  }
+  const candidates=Array.from(content.values()).filter(g=>g.length>1).flat();
+  const modes={unique:["고유 문서",unique], all:["전체 수집",scope],
+               duplicates:["URL 중복",duplicates], candidates:["내용 중복 후보",candidates]};
+  $("#modes").replaceChildren();
+  for(const [id,[label,data]] of Object.entries(modes)){
+    const button=add($("#modes"),"button",label+" "+fmt(data.length));
+    button.setAttribute("aria-pressed",id===mode);
+    button.onclick=()=>{mode=id;refresh()};
+  }
+  const results=modes[mode][1];
   if($("#sort").value==="date") results.sort((a,b)=>b.date.localeCompare(a.date));
   $("#count").textContent=labels[channel]+" · "+fmt(results.length)+"건";
   const list=$("#list");
@@ -93,6 +120,27 @@ function render(){
       a.href=r.link; a.target="_blank"; a.rel="noopener noreferrer";
     } else h.textContent=title;
     add(card,"p",r.summary);
+    const group=groups.get(r.key);
+    const similar=content.get(group[0].hash)||[];
+    if(group.length>1||similar.length>1){
+      const details=add(card,"details");
+      const reasons=[];
+      if(group.length>1) reasons.push((r===group[0]?"대표 문서":"URL 중복")+" · 같은 주소 "+group.length+"건");
+      if(similar.length>1) reasons.push("제목·요약 일치 · 다른 주소 "+(similar.length-1)+"건");
+      add(details,"summary",reasons.join(" / "));
+      if(group.length>1){
+        add(details,"div",r.key);
+        for(const item of group) add(details,"div",labels[item.source]+" · "+item.query+" · "+item.collected);
+      }
+      for(const item of similar){
+        if(item.key===r.key) continue;
+        const line=add(details,"div");
+        if(/^https?:\/\//i.test(item.link)){
+          const link=add(line,"a",item.link+" ↗");
+          link.href=item.link;link.target="_blank";link.rel="noopener noreferrer";
+        } else line.textContent=item.link;
+      }
+    }
   }
   const pages=Math.ceil(results.length/size);
   $("#page").textContent=(pages?page+1:0)+" / "+pages;
@@ -101,7 +149,7 @@ function render(){
 }
 function refresh(){page=0;render()}
 $("#include").onchange=$("#term").oninput=$("#query").onchange=$("#sort").onchange=refresh;
-$("#reset").onclick=()=>{$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
+$("#reset").onclick=()=>{mode="unique";$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
 for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render();$("#count").scrollIntoView()};
 render();
 </script>
