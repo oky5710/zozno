@@ -109,3 +109,13 @@ http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev�
 [공연 일정 표](docs/events.csv)는 [공식 공연 페이지](https://zozno.kr/live), [5seats](https://zozno.kr/archive/5seats), [서점 투어](https://zozno.kr/archive/sofa)의 고정 자료다. 340건 중 282건을 공연으로 분류했다. 예정 공연도 포함하며 방송·영상·강연 등은 선택해서 볼 수 있다. 회차별 장소가 없는 5seats는 시리즈 소개 기준으로 표시했다. 원문에 없는 시각은 생략하고 추정일과 기간은 그대로 두었다. 기간은 시작 월에 한 번만 센다.
 
 조회 화면은 CSV를 직접 사용한다. SQLite에도 복사하려면 프로젝트 루트에서 `uv run python main.py init-db`를 실행하면 된다. live_events 테이블을 추가하며 네이버 원본은 유지한다.
+
+## 키워드와 곡별 반응
+
+Next.js 화면을 새로고침하거나 프로젝트 루트에서 `uv run python main.py view`를 실행한다. Kiwi가 제목·요약을 분석하므로 첫 화면이 열리기까지 시간이 걸릴 수 있다.
+
+- 기간·채널·검색어·선택한 막대에 해당하는 문서 중 관련성 규칙을 통과한 URL별 한 건을 사용한다. 중복 확인 모드는 분석에 영향을 주지 않는다.
+- 두 글자 이상 명사와 외국어에서 검색 대상 이름과 불용어를 빼고 상위 50개를 표시한다. search.toml의 dictionary와 stop으로 조정한다. 횟수는 반복을 포함하며 문서 수는 같은 글에서 한 번만 센다. 선택한 지표가 워드클라우드의 크기를 결정한다.
+- [공식 전곡 듣기](https://zozno.kr/music) 12곡의 곡명이 제목·요약에 나타난 문서를 센다. 일반명사와 동명곡은 오탐이 가능하고 요약에 없는 언급은 누락된다. 건수를 눌러 표본을 확인한다.
+- 선택 사항으로 Google Cloud에서 YouTube Data API v3를 활성화하고 프로젝트 루트 .env에 YOUTUBE_API_KEY를 추가한다. `uv run python main.py youtube-views` 후 새로고침한다. songs.json의 연결 영상별 공개 누적 조회수를 data/naver/video-views.json에 저장한다. 기간별 재생수나 전체 스트리밍 수가 아니며, 조회되지 않은 값은 비워 둔다.
+- `uv run python main.py analyze`는 화면 필터와 별개로 전체 분석 대상의 keywords.csv, songs.csv, cloud.png 및 월별 결과를 data/naver에 저장한다. macOS에서는 설정한 폰트가 없으면 시스템 한글 폰트를 찾는다.

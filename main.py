@@ -169,24 +169,25 @@ def prepare(root):
 
 
 def report(root, docs):
-    from collections import Counter
+    from keywords import ranking, korean_font
     import pandas as pd
-    from kiwipiepy import Kiwi
     from wordcloud import WordCloud
     import matplotlib.pyplot as plt
     from matplotlib.font_manager import FontProperties
-    font = os.getenv("FONT_PATH") or "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
-    if not Path(font).is_file():
-        raise SystemExit(".env의 FONT_PATH에 한글 폰트 경로를 지정하세요.")
-    kiwi = Kiwi(num_workers=1)
-    kiwi.add_user_word(cfg["name"],"NNP")
-    counts = Counter()
-    for _,body in docs:
-        counts.update(t.form.casefold() for t in kiwi.tokenize(body)
-                      if t.tag in ("NNG","NNP","SL") and len(t.form)>1
-                      and t.form.casefold() not in cfg["stop"])
-    top = dict(counts.most_common(50))
-    pd.Series(top,dtype=int,name="count").to_csv(root/"keywords.csv",index_label="keyword")
+    font = korean_font()
+    ranked = ranking([body for _, body in docs], cfg)
+    top = {word: count for word, count, _ in ranked}
+    pd.DataFrame(ranked, columns=["keyword", "count", "documents"]).to_csv(
+        root/"keywords.csv", index=False, encoding="utf-8-sig")
+    from songs import catalog, mentions
+    from collections import Counter
+    tracks = catalog(root)
+    hits = Counter(name for _, body in docs for name in mentions(body))
+    with (root / "songs.csv").open("w", newline="", encoding="utf-8-sig") as out:
+        writer = csv.writer(out)
+        writer.writerow(["song", "documents", "youtube_video_id", "views", "checked_at"])
+        for name, video in tracks["tracks"].items():
+            writer.writerow([name, hits[name], video, tracks["views"].get(video), tracks["checked"]])
     cloud = root/"cloud.png"
     if top:
         WordCloud(font_path=font,width=1200,height=650,background_color="white",
@@ -209,13 +210,16 @@ def report(root, docs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["view","check-api","init-db","demo","collect","analyze"])
+    parser.add_argument("mode",choices=["youtube-views","view","check-api","init-db","demo","collect","analyze"])
     parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
     args = parser.parse_args()
     root = Path("data/demo" if args.mode=="demo" else "data/naver")
-    if args.mode == "view":
+    if args.mode == "youtube-views":
+        from songs import update_views
+        update_views(root)
+    elif args.mode == "view":
         from viewer import show
-        show(root, published, other_junho)
+        show(root, published, other_junho, matched, cfg)
     elif args.mode == "check-api":
         raise SystemExit(0 if check_api() else 1)
     elif args.mode == "init-db":

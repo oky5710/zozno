@@ -1,4 +1,6 @@
 from events import events
+from keywords import extract
+from songs import catalog, mentions
 """Build a self-contained, offline snapshot of collected search results."""
 from dedup import clean, normalize, fingerprint
 import json
@@ -9,7 +11,7 @@ from pathlib import Path
 from storage import active_rows
 
 
-def render(root, published, other_junho):
+def render(root, published, other_junho, matched, cfg):
     uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
     rows = []
     with closing(sqlite3.connect(uri, uri=True)) as db:
@@ -22,21 +24,31 @@ def render(root, published, other_junho):
                              other=other_junho(title + " " + summary), source=source, query=query, collected=collected[:16].replace("T", " "),
                              title=title, summary=summary,
                              link=item.get("link") or "", date=published(item) or ""))
+    eligible = {}
+    for index, row in enumerate(rows):
+        body = (row["title"] + " " + row["summary"]).strip()
+        if row["link"] and matched(body):
+            eligible[index] = body
+    terms = extract(eligible.values(), cfg)
+    for index, body in eligible.items():
+        rows[index]["terms"] = terms[body]
+        rows[index]["songs"] = mentions(body)
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
     data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
     schedule = json.dumps(list(events()), ensure_ascii=False).replace("<", r"\u003c")
-    return template.replace("/*EVENTS*/", schedule).replace("/*ROWS*/", data)
+    music = json.dumps(catalog(root), ensure_ascii=False).replace("<", r"\u003c")
+    return template.replace("/*MUSIC*/", music).replace("/*EVENTS*/", schedule).replace("/*ROWS*/", data)
 
 
-def build(root, published, other_junho):
+def build(root, published, other_junho, matched, cfg):
     target = root / "results.html"
-    target.write_text(render(root, published, other_junho), encoding="utf-8")
+    target.write_text(render(root, published, other_junho, matched, cfg), encoding="utf-8")
     return target
 
 
-def show(root, published, other_junho):
+def show(root, published, other_junho, matched, cfg):
     if not (root / "mentions.db").is_file():
         raise SystemExit("수집 DB가 없습니다. 먼저 collect를 실행하세요.")
-    target = build(root, published, other_junho).resolve()
+    target = build(root, published, other_junho, matched, cfg).resolve()
     print(target)
     webbrowser.open(target.as_uri())

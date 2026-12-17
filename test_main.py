@@ -121,7 +121,7 @@ class Pipeline(unittest.TestCase):
                 ("blog", "조 준호 가수", dict(title="가수 조준호 예전결과", link="https://a.kr")),
                 ("news", "조준호 가수", dict(title="가수 조준호 공연", link="https://b.kr")),
             ])
-            page = viewer.build(root, main.published, main.other_junho).read_text()
+            page = viewer.build(root, main.published, main.other_junho, main.matched, main.cfg).read_text()
             self.assertNotIn("조 준호 가수", page)
             self.assertIn("조준호 가수", page)
             self.assertEqual(main.prepare(root), [(None, "가수 조준호 공연")])
@@ -172,3 +172,29 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM live_events").fetchone()[0],
                              len(list(events.events())))
             self.assertEqual(db.execute("SELECT count(*) FROM raw_documents").fetchone()[0], 0)
+
+    def test_keyword_counts(self):
+        from keywords import ranking
+        rows = ranking(["가수 조준호 공연 공연", "ZOZNO 공연 좋아서 하는 밴드"], main.cfg)
+        self.assertIn(("공연", 3, 2), rows)
+        self.assertIn(("좋아서하는밴드", 1, 1), rows)
+        self.assertFalse({"가수","조준호","zozno"} & {r[0] for r in rows})
+
+    def test_song_names(self):
+        from songs import mentions
+        self.assertEqual(mentions("기차소리와 기차 소리, 귤꽃을 들었다"), ["귤꽃", "기차 소리"])
+        self.assertFalse(mentions("소파 여행자를 위한 가이드 북, 스탠드업코미디"))
+        self.assertIn("소파 여행자", mentions("소파 여행자와 오로라체이서"))
+
+    @patch.dict("os.environ", YOUTUBE_API_KEY="private")
+    @patch("songs.requests.get")
+    def test_views(self, get):
+        from songs import catalog, update_views
+        get.return_value.json.return_value = {"items":[
+            {"id":"xtest","statistics":{"viewCount":"350"}},
+            {"id":"ytest","statistics":{}}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            update_views(root)
+            self.assertEqual(catalog(root)["views"], {"xtest":350})
+            self.assertNotIn("private",(root/"video-views.json").read_text())

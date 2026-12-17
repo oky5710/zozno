@@ -16,8 +16,8 @@ export async function GET() {
   try {
     // Reuse the offline viewer's read-only query, normalization and filters.
     const {stdout} = await promisify(execFile)(python, ["-X", "utf8", "-c",
-      "from pathlib import Path; import main, viewer; print(viewer.render(Path('data/naver'), main.published, main.other_junho))"
-    ], {cwd:root, timeout:30000, maxBuffer:64*1024*1024});
+      "from pathlib import Path; import main, viewer; print(viewer.render(Path('data/naver'), main.published, main.other_junho, main.matched, main.cfg))"
+    ], {cwd:root, timeout:120000, maxBuffer:64*1024*1024});
     return new Response(stdout, {headers:{...headers, "Content-Type":"text/html; charset=utf-8"}});
   } catch {
     return new Response("조회 실패. 프로젝트 루트에서 uv run python main.py view 로 DB 상태를 확인하세요.", {status:500, headers});
