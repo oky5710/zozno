@@ -1,6 +1,6 @@
 name = "조준호"
 aliases = ["zozno"]
 contexts = ["가수", "좋아서하는밴드", "싱어송라이터"]
-extra_queries = ["좋아서 하는 밴드 조준호", "조 준호 가수"]
+extra_queries = ["좋아서 하는 밴드 조준호"]
 exclude = ["유도선수", "유도해설", "유도국가대표", "전유도"]
 stop = ["조준호","zozno","가수","싱어송라이터"]

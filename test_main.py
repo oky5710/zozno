@@ -104,3 +104,11 @@ class Pipeline(unittest.TestCase):
             self.assertFalse(call.kwargs["allow_redirects"])
         self.assertIn("024", str(output.call_args_list))
         self.assertNotIn("private", str(output.call_args_list))
+
+    def test_other_junho(self):
+        self.assertNotIn("조 준호 가수", main.cfg["extra_queries"])
+        self.assertTrue(main.other_junho("2pm 이준호 콘서트"))
+        self.assertFalse(main.matched("가수 조 준호, 투피엠 준호"))
+        self.assertTrue(main.matched("좋아서 하는 밴드 조준호와 2PM 준호"))
+        self.assertTrue(main.matched("ZOZNO와 투피엠 준호"))
+        self.assertTrue(main.matched("가수 조준호 단독 공연"))

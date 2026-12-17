@@ -19,7 +19,16 @@ def compact(s):
     return "".join(s.casefold().split())
 
 
+def other_junho(text):
+    s = compact(text)
+    if any(compact(a) in s for a in cfg["aliases"]) or "좋아서하는밴드" in s:
+        return False
+    return ("2pm" in s or "투피엠" in s) and "준호" in s
+
+
 def matched(text):
+    if other_junho(text):
+        return False
     s = compact(text)
     if any(compact(a) in s for a in cfg["aliases"]):
         return True
@@ -213,7 +222,7 @@ if __name__ == "__main__":
     root = Path("data/demo" if args.mode=="demo" else "data/naver")
     if args.mode == "view":
         from viewer import show
-        show(root, published)
+        show(root, published, other_junho)
     elif args.mode == "check-api":
         raise SystemExit(0 if check_api() else 1)
     elif args.mode == "init-db":

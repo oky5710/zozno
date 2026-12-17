@@ -17,7 +17,7 @@ nav button{flex:1;text-align:left;padding:15px 20px;color:#53617a;white-space:no
 strong{display:block;font-size:26px;color:#15223e;font-variant-numeric:tabular-nums}
 [aria-pressed=true]{background:#334fc4;color:white;border-color:#334fc4}
 [aria-pressed=true] strong{color:white}
-input{flex:1;min-width:200px}select{max-width:100%}
+input[type=search]{flex:1;min-width:200px}select{max-width:100%}
 article{background:white;border-radius:12px;border:1px solid #e1e5ed;margin-top:12px;padding:22px}
 h3{font-size:18px;margin:10px 0 6px;letter-spacing:-.4px}a{color:#1a3061;text-decoration:none}a:hover{text-decoration:underline}
 p{margin:0;color:#48546b}article{overflow-wrap:anywhere}
@@ -25,7 +25,7 @@ p{margin:0;color:#48546b}article{overflow-wrap:anywhere}
 .meta b.blog{background:#def7ed;color:#07664c}.meta b.webkr{background:#f4eaff;color:#75419b}
 time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #count{margin:24px 0 0;font-weight:650}
-@media(max-width:640px){nav button{flex-basis:45%}input{flex-basis:100%}time{margin-left:0}article{padding:16px}header small{display:none}}
+@media(max-width:640px){nav button{flex-basis:45%}input[type=search]{flex-basis:100%}time{margin-left:0}article{padding:16px}header small{display:none}}
 </style>
 <header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER · 로컬 데이터</small></div></header>
 <main>
@@ -33,6 +33,7 @@ time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 <small id="notice"></small>
 <nav aria-label="채널"></nav>
 <section>
+<label><input type="checkbox" id="include"> 2PM 준호 후보 포함</label>
 <input type="search" id="term" placeholder="제목과 요약에서 검색" aria-label="제목과 요약 검색">
 <select id="query" aria-label="수집 검색어"></select>
 <select id="sort" aria-label="정렬"><option value="new">최근 수집순</option><option value="date">최근 게시순</option></select>
@@ -58,13 +59,14 @@ $("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST �
 function render(){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;
-  const matches=rows.filter(r=>!term||(r.title+" "+r.summary).toLowerCase().includes(term));
+  const visible=rows.filter(r=>$("#include").checked||!r.other);
+  const matches=visible.filter(r=>!term||(r.title+" "+r.summary).toLowerCase().includes(term));
   const filtered=matches.filter(r=>!query||r.query===query);
   const inChannel=r=>channel==="all"||r.source===channel;
   const counts=new Map();
   for(const r of matches.filter(inChannel)) counts.set(r.query,(counts.get(r.query)||0)+1);
   $("#query").replaceChildren(new Option("모든 검색어",""));
-  for(const q of new Set(rows.map(r=>r.query))) $("#query").add(new Option(q+" ("+fmt(counts.get(q)||0)+")",q));
+  for(const q of new Set(visible.map(r=>r.query))) $("#query").add(new Option(q+" ("+fmt(counts.get(q)||0)+")",q));
   $("#query").value=query;
   $("nav").replaceChildren();
   for(const [key,label] of Object.entries(labels)){
@@ -98,8 +100,8 @@ function render(){
   $("#next").disabled=page+1>=pages;
 }
 function refresh(){page=0;render()}
-$("#term").oninput=$("#query").onchange=$("#sort").onchange=refresh;
-$("#reset").onclick=()=>{channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
+$("#include").onchange=$("#term").oninput=$("#query").onchange=$("#sort").onchange=refresh;
+$("#reset").onclick=()=>{$("#include").checked=false;channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
 for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render();$("#count").scrollIntoView()};
 render();
 </script>
