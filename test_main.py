@@ -30,6 +30,9 @@ class Pipeline(unittest.TestCase):
         get = session.return_value.__enter__.return_value.get
         get.return_value.json.return_value = {"items":[{}]*100}
         rows = list(main.collect(2))
+        self.assertEqual(get.call_args.kwargs["headers"], {
+            "X-NCP-APIGW-API-KEY-ID": "test", "X-NCP-APIGW-API-KEY": "test"})
+        self.assertEqual(get.call_args.kwargs["params"]["format"], "json")
         self.assertEqual({r[0] for r in rows},{"blog","news","webkr"})
         self.assertEqual([c.kwargs["params"]["start"] for c in get.call_args_list[:2]],[1,101])
 
@@ -95,5 +98,9 @@ class Pipeline(unittest.TestCase):
         with patch("builtins.print") as output:
             self.assertFalse(main.check_api())
         self.assertEqual(get.call_count, 3)
+        for call, source in zip(get.call_args_list, ("blog", "news", "webkr")):
+            self.assertEqual(call.args[0], "https://naverapihub.apigw.ntruss.com/search/v1/" + source)
+            self.assertEqual(call.kwargs["params"]["format"], "json")
+            self.assertFalse(call.kwargs["allow_redirects"])
         self.assertIn("024", str(output.call_args_list))
         self.assertNotIn("private", str(output.call_args_list))

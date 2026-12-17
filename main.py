@@ -47,11 +47,19 @@ def published(item):
 
 
 def auth_headers():
-    headers = {"X-Naver-Client-Id": os.getenv("NAVER_CLIENT_ID"),
-               "X-Naver-Client-Secret": os.getenv("NAVER_CLIENT_SECRET")}
+    headers = {"X-NCP-APIGW-API-KEY-ID": os.getenv("NAVER_CLIENT_ID"),
+               "X-NCP-APIGW-API-KEY": os.getenv("NAVER_CLIENT_SECRET")}
     if not all(headers.values()):
         raise SystemExit(".env에 네이버 검색 API 인증키 두 개를 입력하세요.")
     return headers
+
+
+def search_request(session, headers, source, query, start=1, display=100):
+    return session.get(
+        f"https://naverapihub.apigw.ntruss.com/search/v1/{source}",
+        headers=headers,
+        params={"query": query, "start": start, "display": display, "format": "json"},
+        timeout=20, allow_redirects=False)
 
 
 def check_api():
@@ -60,10 +68,7 @@ def check_api():
     with requests.Session() as session:
         for source in ("blog", "news", "webkr"):
             try:
-                response = session.get(
-                    f"https://openapi.naver.com/v1/search/{source}.json",
-                    headers=headers, params={"query": "zozno", "display": 1},
-                    timeout=15, allow_redirects=False)
+                response = search_request(session, headers, source, "zozno", display=1)
             except requests.RequestException:
                 print(source, "연결 실패")
                 ok = False
@@ -96,8 +101,7 @@ def collect(pages):
         for source in ("blog","news","webkr"):
             for query in dict.fromkeys(queries):
                 for start in range(1, pages*100, 100):
-                    response = session.get(f"https://openapi.naver.com/v1/search/{source}.json",
-                        headers=headers, params=dict(query=query,start=start,display=100), timeout=20)
+                    response = search_request(session, headers, source, query, start)
                     response.raise_for_status()
                     items = response.json()["items"]
                     for item in items:

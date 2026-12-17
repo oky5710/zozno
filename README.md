@@ -18,7 +18,7 @@ uv run python -m unittest
 
 ## 실제 수집
 
-[네이버 개발자 센터](https://developers.naver.com/apps/#/register)에서 검색 API 사용 애플리케이션을 등록하고 .env에 NAVER_CLIENT_ID와 NAVER_CLIENT_SECRET을 입력한다. 채팅이나 Git에 키를 공유하지 않는다. 수집 전에 API 이용 조건과 저장·재배포 허용 범위를 확인한다.
+[NAVER API HUB](https://api.ncloud-docs.com/docs/naver-api-hub-overview)에서 블로그·뉴스·웹 문서를 같은 앱에 등록하고 .env에 NAVER_CLIENT_ID와 NAVER_CLIENT_SECRET을 입력한다. 채팅이나 Git에 키를 공유하지 않는다. 수집 전에 API 이용 조건과 저장·재배포 허용 범위를 확인한다.
 
 ```bash
 uv run python main.py collect --pages 1
@@ -63,4 +63,4 @@ FROM collection_runs ORDER BY id DESC LIMIT 10;
 
 ## 네이버 인증 진단
 
-`uv run python main.py check-api`는 네이버 개발자 센터 방식(openapi.naver.com)으로 블로그·뉴스·웹 문서에 각각 한 번씩 검색 요청을 보낸다. DB와 CSV는 변경하지 않는다. 401 발생 시 같은 앱에서 발급된 ID와 Secret인지, 앱에 해당 검색 권한이 있는지, 발급처 가이드의 요청 주소와 헤더가 코드와 일치하는지 확인한다. 터미널에 이미 설정한 환경변수가 .env보다 우선한다. 인증키와 .env 파일은 공유하지 않는다.
+`uv run python main.py check-api`는 NAVER API HUB 방식(naverapihub.apigw.ntruss.com)으로 블로그·뉴스·웹 문서에 각각 한 번씩 검색 요청을 보낸다. DB와 CSV는 변경하지 않는다. 401 발생 시 같은 앱에서 발급된 ID와 Secret인지, 앱에 해당 검색 권한이 있는지, 발급처 가이드의 요청 주소와 헤더가 코드와 일치하는지 확인한다. 터미널에 이미 설정한 환경변수가 .env보다 우선한다. 인증키와 .env 파일은 공유하지 않는다.
