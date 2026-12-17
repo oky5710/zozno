@@ -83,3 +83,17 @@ class Pipeline(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT status,row_count,error FROM collection_runs ORDER BY id").fetchall(),
                                  [('success',7,None),('failed',0,'TimeoutError')])
                 self.assertEqual(db.execute("SELECT count(*) FROM raw_documents").fetchone()[0], 7)
+
+    @patch.dict("os.environ", NAVER_CLIENT_ID="private", NAVER_CLIENT_SECRET="private")
+    @patch("main.requests.Session")
+    def test_check_api(self, session):
+        from unittest.mock import Mock
+        get = session.return_value.__enter__.return_value.get
+        get.side_effect = [Mock(status_code=status, json=lambda b=body: b) for status, body in [
+            (401, {"errorCode":"024", "errorMessage":"private"}),
+            (200, {"items":[]}), (403, {"error":{"errorCode":"private"}})]]
+        with patch("builtins.print") as output:
+            self.assertFalse(main.check_api())
+        self.assertEqual(get.call_count, 3)
+        self.assertIn("024", str(output.call_args_list))
+        self.assertNotIn("private", str(output.call_args_list))

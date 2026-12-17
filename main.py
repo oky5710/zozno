@@ -46,11 +46,48 @@ def published(item):
     return None
 
 
-def collect(pages):
+def auth_headers():
     headers = {"X-Naver-Client-Id": os.getenv("NAVER_CLIENT_ID"),
                "X-Naver-Client-Secret": os.getenv("NAVER_CLIENT_SECRET")}
     if not all(headers.values()):
         raise SystemExit(".env에 네이버 검색 API 인증키 두 개를 입력하세요.")
+    return headers
+
+
+def check_api():
+    headers = auth_headers()
+    ok = True
+    with requests.Session() as session:
+        for source in ("blog", "news", "webkr"):
+            try:
+                response = session.get(
+                    f"https://openapi.naver.com/v1/search/{source}.json",
+                    headers=headers, params={"query": "zozno", "display": 1},
+                    timeout=15, allow_redirects=False)
+            except requests.RequestException:
+                print(source, "연결 실패")
+                ok = False
+                continue
+            try:
+                body = response.json()
+            except ValueError:
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            if response.status_code == 200 and isinstance(body.get("items"), list):
+                print(source, "HTTP 200 정상")
+                continue
+            ok = False
+            error = body.get("error")
+            code = str(body.get("errorCode", error.get("errorCode") if isinstance(error, dict) else ""))
+            if not re.fullmatch(r"[A-Z]{0,3}[0-9]{1,5}", code):
+                code = "미확인"
+            print(source, f"HTTP {response.status_code} 오류 코드 {code}")
+    return ok
+
+
+def collect(pages):
+    headers = auth_headers()
     queries = [cfg["name"]+" "+c for c in cfg["contexts"]]
     queries += cfg["aliases"] + cfg["extra_queries"]
     with requests.Session() as session:
@@ -166,11 +203,13 @@ def report(root, docs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["init-db","demo","collect","analyze"])
+    parser.add_argument("mode",choices=["check-api","init-db","demo","collect","analyze"])
     parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
     args = parser.parse_args()
     root = Path("data/demo" if args.mode=="demo" else "data/naver")
-    if args.mode == "init-db":
+    if args.mode == "check-api":
+        raise SystemExit(0 if check_api() else 1)
+    elif args.mode == "init-db":
         with database(root) as db:
             print(root / "mentions.db", db.execute("PRAGMA integrity_check").fetchone()[0])
     elif args.mode == "collect":
