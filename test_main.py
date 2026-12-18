@@ -208,7 +208,9 @@ class Pipeline(unittest.TestCase):
             root = Path(tmp)
             main.save_raw(root, [("news", "zozno", dict(title="ZOZNO 조 준호",
                 description="<b>복면</b> 가왕", link="https://example.org/1"))])
-            self.assertNotIn("복면", viewer.render(root, main.published, main.other_junho, main.matched, main.cfg))
+            page = viewer.render(root, main.published, main.other_junho, main.matched, main.cfg)
+            # The Instagram rule editor also contains the exclusion term.
+            self.assertIn("const rows=[];", page)
             self.assertEqual(main.prepare(root), [])
             with main.database(root) as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 1)

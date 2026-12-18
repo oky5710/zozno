@@ -86,8 +86,13 @@ td a{text-decoration:underline;text-underline-offset:3px}
 #lyricRanks button[aria-pressed=true]{background:#334fc4;color:white}
 #distribution{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #distribution a{border-radius:8px;background:#e3f5ef;color:#096653;padding:5px 9px;font-size:13px}
+#igPanel{background:white;padding:16px;border:1px solid #dae0eb;border-radius:12px;margin-bottom:16px;font-size:14px}
+#igPanel section,#igPanel p{margin:10px 0}
+#igPanel input{flex:1;min-width:145px}
+#apply{background:#334fc4;color:white}
+.meta b.instagram{color:#a02965;background:#fce4f1}
 </style>
-<header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER · 로컬 데이터</small></div></header>
+<header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <small>NAVER + INSTAGRAM · 로컬 데이터</small></div></header>
 <main>
 <h1>수집 결과</h1>
 <small id="notice"></small>
@@ -100,6 +105,18 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <small id="hint" role="status"></small>
 <div><small>채널별 수집 건수 · URL 중복 포함</small></div>
 <nav aria-label="채널"></nav>
+<details id="igPanel">
+<summary>인스타그램 조건 편집　<span id="igCount"></span></summary>
+<p>캡션과 수집 태그에서 찾습니다. 단어는 쉼표로 구분하며 띄어쓰기와 대소문자는 무시합니다.</p>
+<section>포함 조건끼리 <select id="join" aria-label="포함 조건 연결"><option value="OR">OR · 하나 이상</option><option value="AND">AND · 모두</option></select>
+<small>제외 조건은 한 줄이라도 맞으면 제외합니다.</small></section>
+<div id="rules"></div>
+<section><button id="plus">＋ 조건 추가</button><button id="apply">조건 적용</button>
+<button id="save">적용 후 기본값 저장</button><button id="restore">프로젝트 기본값 복원</button>
+<small id="status" role="status"></small></section>
+<small>인기·최신 게시물 표본 · 게시물 ID별 1건 · 새 태그 수집은 main.py instagram --tags 사용</small>
+</details>
+
 <section>
 <input type="search" id="term" placeholder="제목과 요약에서 검색" aria-label="제목과 요약 검색">
 <select id="query" aria-label="수집 검색어"></select>
@@ -147,7 +164,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <select id="lyricPart" aria-label="품사"><option>명사</option><option>동사</option><option>형용사</option><option>외국어</option><option>전체 품사</option></select>
 <select id="lyricMetric" aria-label="가사 순위 기준"><option value="count">출현 횟수순</option><option value="docs">사용 곡 수순</option></select>
 </section></figcaption>
-<small>벅스에서 확인한 곡만 집계 · 공동작사곡은 가사 전체 집계 · 후렴 반복 포함 · 네이버 검색 필터와 독립적으로 집계</small>
+<small>벅스에서 확인한 곡만 집계 · 공동작사곡은 가사 전체 집계 · 후렴 반복 포함 · 검색 필터와 독립적으로 집계</small>
 <div class="insights">
 <div><canvas id="lyricCloud" width="1400" height="880" aria-label="가사 단어 워드클라우드"></canvas>
 <p id="noLyrics" hidden>이 품사로 분류된 단어가 없습니다.</p></div>
@@ -158,8 +175,8 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </figure>
 <figure id="songs">
 <figcaption><h2>곡별 반응</h2><a href="https://zozno.kr/music" target="_blank" rel="noopener noreferrer">공식 음악 목록 ↗</a></figcaption>
-<small>네이버는 필터에 맞는 고유 문서 수입니다. 곡명과 같은 일반 표현이 포함될 수 있습니다. 건수를 눌러 원문을 확인하세요.</small>
-<div class="songsTable"><table><thead><tr><th>곡명</th><th>네이버 언급</th><th>유튜브 누적 조회</th></tr></thead><tbody id="tracks"></tbody></table></div>
+<small>필터에 맞는 고유 문서 수입니다. 곡명과 같은 일반 표현이 포함될 수 있습니다. 건수를 눌러 원문을 확인하세요.</small>
+<div class="songsTable"><table><thead><tr><th>곡명</th><th>언급 문서</th><th>유튜브 누적 조회</th></tr></thead><tbody id="tracks"></tbody></table></div>
 <small id="viewInfo"></small>
 </figure>
 <section id="modes" aria-label="중복 기준"></section>
@@ -171,7 +188,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 const events=/*EVENTS*/;
 const rows=/*ROWS*/;
 const $=s=>document.querySelector(s);
-const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서"};
+const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
 const size=20, fmt=n=>n.toLocaleString("ko-KR");
 function add(parent,tag,text=""){
@@ -181,6 +198,88 @@ function add(parent,tag,text=""){
   return el;
 }
 $("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"제외 검색어 적용 후 · 동명이인 포함 가능";
+const defaults=/*IG_DEFAULTS*/;
+let active=defaults;
+const storageKey="zozno.ig.v1";
+const compactIG=s=>s.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+function compileIG({rules,join}){
+  const includes=[], excludes=[];
+  for(const [kind,op,value] of rules){
+    const words=value.split(/[,，]/).map(compactIG).filter(Boolean);
+    if(!words.length) continue;
+    (kind==="exclude"?excludes:includes).push(text=>
+      words[op==="AND"?"every":"some"](word=>text.includes(word)));
+  }
+  return row=>{
+    const text=compactIG(row.summary+"|"+row.queries.join("|"));
+    return !excludes.some(test=>test(text)) &&
+      (!includes.length || includes[join==="AND"?"every":"some"](test=>test(text)));
+  };
+}
+function addRule([kind,op,value]=["include","OR",""]){
+  const line=add($("#rules"),"section");
+  function select(label,options,selected){
+    const el=add(line,"select");
+    el.setAttribute("aria-label",label);
+    for(const [key,text] of options) el.add(new Option(text,key));
+    el.value=selected;
+  }
+  select("포함 또는 제외",[["include","포함"],["exclude","제외"]],kind);
+  select("단어 연결",[["OR","OR · 하나 이상"],["AND","AND · 모두"]],op);
+  const input=add(line,"input");
+  input.placeholder="예: 공연, 라이브";
+  input.setAttribute("aria-label","조건 단어");
+  input.value=value;
+  add(line,"button","삭제").onclick=()=>{line.remove();dirty()};
+}
+function editIG(settings){
+  active=settings;
+  $("#join").value=settings.join;
+  $("#rules").replaceChildren();
+  settings.rules.forEach(addRule);
+}
+function dirty(){ $("#status").textContent="조건 적용을 눌러 반영하세요." }
+$("#rules").oninput=$("#join").onchange=dirty;
+$("#plus").onclick=()=>{addRule();dirty();$("#rules section:last-child input").focus()};
+function applyIG(){
+  const rules=Array.from($("#rules").children,line=>
+    Array.from(line.querySelectorAll("select,input"),el=>el.value));
+  active={join:$("#join").value,rules};
+  $("#status").textContent="적용됨";
+  $("#query").value="";
+  refresh();
+}
+$("#apply").onclick=applyIG;
+function persistIG(value){
+  if(parent!==window){
+    parent.postMessage({key:storageKey,value},"*");
+    return;
+  }
+  try{
+    localStorage.setItem(storageKey,value);
+    $("#status").textContent="이 브라우저에 저장됨";
+  }catch{ $("#status").textContent="적용됨 · 저장 불가" }
+}
+$("#save").onclick=()=>{applyIG();persistIG(JSON.stringify(active))};
+$("#restore").onclick=()=>{editIG(defaults);applyIG();persistIG(JSON.stringify(defaults))};
+editIG(defaults);
+function loadIG(value){
+  if(!value) return;
+  try{
+    const parsed=JSON.parse(value);
+    compileIG(parsed);
+    editIG(parsed);
+  }catch{editIG(defaults)}
+}
+if(parent===window){
+  try{loadIG(localStorage.getItem(storageKey))}catch{}
+}else{
+  window.addEventListener("message",event=>{
+    if(event.source!==parent || event.data?.key!==storageKey) return;
+    if(event.data.status) $("#status").textContent=event.data.status;
+    else {loadIG(event.data.value);refresh()}
+  });
+}
 let unit="month";
 const windows={month:[12,"12개월"],day:[14,"14일"],year:[10,"10년"]};
 const music=/*MUSIC*/;
@@ -468,24 +567,28 @@ function render(keepChart=false){
   hint.textContent=invalid?"종료일을 시작일과 같거나 이후로 설정하세요.":
     (start||end)?"한국 시간 기준 · 시작일과 종료일 포함"+(basis==="date"?" · 게시일 미상 제외":""):
     "전체 기간 · 게시일 미상 포함";
+  const igTest=compileIG(active);
+  const igRows=rows.filter(r=>r.source==="instagram");
+  $("#igCount").textContent="조건 일치 "+igRows.filter(igTest).length+" / 수집 "+igRows.length+"건";
   const matches=rows.filter(r=>{
+    if(r.source==="instagram" && !igTest(r)) return false;
     const day=r[basis].slice(0,10);
     if((start||end) && (!day || (start && day<start) || (end && day>end))) return false;
     return !term||(r.title+" "+r.summary).toLowerCase().includes(term);
   });
-  const filtered=matches.filter(r=>!query||r.query===query);
+  const filtered=matches.filter(r=>!query||(r.queries||[r.query]).includes(query));
   const inChannel=r=>channel==="all"||r.source===channel;
   const counts=new Map();
-  for(const r of matches.filter(inChannel)) counts.set(r.query,(counts.get(r.query)||0)+1);
+  for(const r of matches.filter(inChannel)) for(const q of r.queries||[r.query]) counts.set(q,(counts.get(q)||0)+1);
   $("#query").replaceChildren(new Option("모든 검색어",""));
-  for(const q of new Set(rows.map(r=>r.query))) $("#query").add(new Option(q+" ("+fmt(counts.get(q)||0)+")",q));
+  for(const q of new Set(rows.flatMap(r=>r.queries||[r.query]))) $("#query").add(new Option(q+" ("+fmt(counts.get(q)||0)+")",q));
   $("#query").value=query;
   $("nav").replaceChildren();
   for(const [key,label] of Object.entries(labels)){
     const b=add($("nav"),"button",label);
     add(b,"strong",fmt(key==="all"?filtered.length:filtered.filter(r=>r.source===key).length));
     b.setAttribute("aria-pressed",channel===key);
-    b.onclick=()=>{channel=key; refresh()};
+    b.onclick=()=>{channel=key; $("#igPanel").open=key==="instagram"; refresh()};
   }
   let scope=filtered.filter(inChannel);
   const groups=new Map(), content=new Map();
@@ -533,6 +636,7 @@ function render(keepChart=false){
     meta.className="meta";
     add(meta,"b",labels[r.source]).className=r.source;
     add(meta,"span",r.query);
+    if(r.source==="instagram") add(meta,"span","좋아요 "+(r.likes??"—")+" · 댓글 "+(r.comments??"—"));
     add(meta,"time","게시일 "+(r.date||"미상")+" · 수집 "+r.collected);
     const h=add(card,"h3"), title=r.title||"제목 없음";
     if(/^https?:\/\//i.test(r.link)){

@@ -27,16 +27,23 @@ def render(root, published, other_junho, matched, cfg):
                              source=source, query=query, collected=collected[:16].replace("T", " "),
                              title=title, summary=summary,
                              link=item.get("link") or "", date=published(item) or ""))
+        import instagram
+        rows.extend(instagram.rows(db))
+    rows.sort(key=lambda row: row["collected"], reverse=True)
     eligible = {}
     for index, row in enumerate(rows):
         body = (row["title"] + " " + row["summary"]).strip()
-        if row["link"] and matched(body):
+        if row["source"] == "instagram":
+            eligible[index] = row["summary"]
+        elif row["link"] and matched(body):
             eligible[index] = body
     terms = extract(eligible.values(), cfg)
     for index, body in eligible.items():
         rows[index]["terms"] = terms[body]
         rows[index]["songs"] = mentions(body)
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
+    defaults = json.dumps(cfg.get("instagram", {"join":"OR","rules":[]}), ensure_ascii=False)
+    template = template.replace("/*IG_DEFAULTS*/", defaults.replace("<", r"\u003c"))
     data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
     schedule = json.dumps(list(events()), ensure_ascii=False).replace("<", r"\u003c")
     music = json.dumps(catalog(root), ensure_ascii=False).replace("<", r"\u003c")

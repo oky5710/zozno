@@ -130,3 +130,19 @@ Next.js 화면을 새로고침하거나 프로젝트 루트에서 `uv run python
 Kiwi로 형태소를 분석하고 ‘라라라’처럼 라가 세 번 이상 반복되는 구음은 제거한다. 화면에서 곡과 품사를 선택하고 단어를 눌러 곡별 횟수와 벅스 출처를 확인한다. 가사에 적힌 후렴 반복과 한 글자 단어를 포함한다. 명사(NNG·NNP), 동사(VV), 형용사(VA), 외국어(SL)를 세며 동사·형용사는 기본형으로 합친다. 조사, 어미, 대명사 등은 제외한다. 자동 분석이라 동음이의어나 구어체가 잘못 분류될 수 있다.
 
 저장소에는 원문 없이 곡 정보와 작사 구분은 lyrics-tracks.json에, 집계 결과는 lyrics-stats.json에 저장한다. 집계 갱신이 필요하면 사용 권한이 있는 가사를 data/lyrics/트랙ID.txt에 UTF-8로 준비한 뒤 `uv run python lyrics.py`를 실행한다.
+
+## Instagram 언급량
+
+루트 .env에 Facebook 사용자 토큰을 INSTAGRAM_ACCESS_TOKEN으로, 연결된 Instagram 프로페셔널 계정 ID를 INSTAGRAM_USER_ID로 저장한다. 토큰이 노출됐다면 기존 권한을 취소하고 새 토큰으로 교체한다.
+
+```sh
+uv run python main.py instagram --pages 2
+uv run python main.py view
+```
+
+Next.js를 사용 중이면 수집 후 새로고침한다. 기본 태그는 search.toml의 [instagram] tags에서 바꾼다. 한 번만 다른 태그를 수집하려면 `uv run python main.py instagram --tags zozno 좋아밴`처럼 입력한다. Graph API v27.0에서 태그별 recent_media와 top_media를 각각 최대 --pages 페이지까지 요청한다. 기본은 1페이지다. 빈 응답은 0건으로 처리한다. 중간 실패 시 앞서 완료한 태그는 유지한다. 자동 실행은 설정하지 않는다.
+
+- data/naver/mentions.db 안의 ig_posts에는 게시물 ID별 최신 정보, ig_matches에는 발견한 태그와 조회 경로를 저장한다. 수집일은 마지막으로 관측한 날짜이며 게시일은 한국 시간 기준이다. 인기·최신 표본이라 과거 전체 언급량을 나타내지 않는다.
+- 인스타그램 채널을 누르면 조건 편집기가 열린다. 쉼표로 나눈 단어를 한 줄 안에서 AND 또는 OR로 연결한다. 포함 줄끼리도 AND 또는 OR를 선택한다. 포함 줄이 비면 모두 허용하고, 제외 줄은 하나라도 충족하면 제외한다. 예를 들어 포함 AND ‘조준호, 공연’과 포함 OR ‘zozno, 좋아밴’을 OR로 묶고 제외 OR ‘유도, 조준현’을 추가할 수 있다.
+- 캡션과 수집 태그에서 공백·대소문자를 무시한 부분 일치로 검사한다. 조건 변경은 저장된 Instagram 표본에만 적용한다. 새 태그 수집은 위 명령을 사용한다. 조건 일치 건수는 기간 및 일반 검색 필터 적용 전이다.
+- ‘조건 적용’은 현재 화면에, ‘적용 후 기본값 저장’은 현재 브라우저에 반영한다. ‘프로젝트 기본값 복원’은 search.toml의 join과 rules로 저장값을 덮어쓴다. 일반 초기화는 Instagram 규칙을 유지한다. 기존 analyze 명령의 CSV는 네이버 전용이다.
