@@ -42,10 +42,15 @@ figcaption button{padding:3px 12px;font-size:18px}
 #bars{display:flex;align-items:stretch;height:224px;min-width:100%;width:max-content;background:linear-gradient(to top,#edf0f6 1px,transparent 1px) 0 0/100% 48px;padding-bottom:32px}
 .month{flex:1 0 54px;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;position:relative;font-size:12px;color:#354365;font-variant-numeric:tabular-nums}
 .month span{position:absolute;top:100%;padding-top:8px;white-space:nowrap;color:#58647c}
-.month i{width:58%;max-width:54px;border-radius:5px 5px 0 0;background:#556bd3;margin-top:4px}
-.month.peak i{background:#148373}
+.stack{display:flex;flex-direction:column-reverse;width:58%;max-width:54px;border-radius:5px 5px 0 0;overflow:hidden;margin-top:4px}
+.stack i{min-height:1px}
+.naverFill{background:#556bd3}
+.igFill{background:#d64082}
+#legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;font-variant-numeric:tabular-nums}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.month.peak b{font-weight:800;color:#213dae}
 .month:hover{background:#334fc409}
-.month:hover i{background:#263ba4}
+.month:hover .stack{filter:brightness(.9)}
 #bars[hidden]{display:none}
 #plot{padding-bottom:32px}
 .month .gig{position:absolute;top:calc(100% + 32px);color:#974109;background:#fff0dc;border:1px solid #ffdbaf;font-size:12px;padding:3px 7px;border-radius:16px;white-space:nowrap}
@@ -61,7 +66,7 @@ td:first-child{white-space:nowrap}
 td a{text-decoration:underline;text-underline-offset:3px}
 .month .bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;height:100%;background:transparent;border:0;padding:0;color:inherit}
 .month .bar[aria-pressed=true]{background:#e5ebff;color:#213dae}
-.month .bar[aria-pressed=true] i{background:#213dae}
+.month .bar[aria-pressed=true] .stack{filter:brightness(.85)}
 .month .bar:focus-visible{outline:2px solid #334fc4;outline-offset:-2px}
 #clearPeriod{margin-top:15px;color:#2648a4;background:#edf2ff}
 #units{gap:3px;background:#eff2fa;padding:3px;border-radius:10px}
@@ -131,6 +136,11 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </section></section><small id="chartNote"></small></div>
 <section><button id="older" aria-label="이전 12개월">‹</button><span id="range"></span><button id="newer" aria-label="다음 12개월">›</button></section>
 </figcaption>
+<div id="legend">
+<div><i class="naverFill"></i>네이버 <b id="nCount">0</b>건</div>
+<div><i class="igFill"></i>인스타그램 <b id="iCount">0</b>건</div>
+<small id="chartScope">표시 구간 합계</small>
+</div>
 <div id="plot"><div id="bars" role="list" aria-label="월별 고유 문서 수"></div></div>
 <small>막대를 누르면 해당 기간의 문서만 표시됩니다. 🟠 공연 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
 <details id="calendar">
@@ -488,7 +498,9 @@ function periodChart(groups,start,end){
     const dated=group.find(row=>row.date);
     if(!dated){missing++;continue}
     const month=periodIndex(dated.date);
-    counts.set(month,(counts.get(month)||0)+1);
+    const bucket=counts.get(month)||{naver:0,ig:0};
+    bucket[dated.source==="instagram"?"ig":"naver"]++;
+    counts.set(month,bucket);
   }
   const months=[...counts.keys()].sort((a,b)=>a-b);
   const low=start?periodIndex(start):months[0];
@@ -497,12 +509,18 @@ function periodChart(groups,start,end){
   bars.replaceChildren();
   bars.hidden=!months.length;
   $("#chartNote").textContent="게시일 기준 · 필터 전체 고유 문서 "+fmt(groups.size-missing)+"건 · 게시일 미상 "+fmt(missing)+"건 제외";
+  function legend(naver,ig,label){
+    $("#nCount").textContent=fmt(naver);
+    $("#iCount").textContent=fmt(ig);
+    $("#chartScope").textContent=label+" · 합계 "+fmt(naver+ig)+"건";
+  }
   if(!months.length){
+    legend(0,0,"표시 구간");
     $("#range").textContent="표시할 게시일 없음";
     $("#older").disabled=$("#newer").disabled=true;
     return;
   }
-  const max=Math.max(...counts.values());
+  const max=Math.max(...Array.from(counts.values(),v=>v.naver+v.ig));
   function draw(last){
     if(listPeriod!==null) selectPeriod(null);
     const first=Math.max(low,last-size+1);
@@ -512,12 +530,17 @@ function periodChart(groups,start,end){
     $("#older").onclick=()=>draw(first-1);
     $("#newer").onclick=()=>draw(Math.min(high,last+size));
     bars.replaceChildren();
+    let totalNaver=0,totalIg=0;
+    const overview=()=>legend(totalNaver,totalIg,"표시 구간");
     for(let month=first;month<=last;month++){
-      const count=counts.get(month)||0;
+      const {naver,ig}=counts.get(month)||{naver:0,ig:0};
+      totalNaver+=naver;
+      totalIg+=ig;
+      const count=naver+ig;
       const col=add(bars,"div");
       col.className="month"+(count===max?" peak":"");
       col.setAttribute("role","listitem");
-      col.title=periodLabel(month)+" · "+fmt(count)+"건";
+      col.title=periodLabel(month)+" · 총 "+fmt(count)+"건 · 네이버 "+fmt(naver)+"건 · 인스타그램 "+fmt(ig)+"건";
       col.setAttribute("aria-label",col.title);
       const bar=add(col,"button");
       bar.className="bar";
@@ -526,7 +549,17 @@ function periodChart(groups,start,end){
       bar.setAttribute("aria-pressed","false");
       bar.onclick=()=>selectPeriod(listPeriod===month?null:month);
       add(bar,"b",fmt(count));
-      add(bar,"i").style.height=(count?Math.max(2,164*count/max):0)+"px";
+      bar.onmouseenter=bar.onfocus=()=>legend(naver,ig,periodLabel(month));
+      bar.onmouseleave=bar.onblur=overview;
+      const stack=add(bar,"div");
+      stack.className="stack";
+      stack.style.height=(count?Math.max(2,164*count/max):0)+"px";
+      for(const [name,value] of [["naverFill",naver],["igFill",ig]]){
+        if(!value) continue;
+        const segment=add(stack,"i");
+        segment.className=name;
+        segment.style.flex=String(value);
+      }
       add(bar,"span",unit==="day"?periodLabel(month).slice(5):periodLabel(month));
       const gigs=events.filter(([date,,,,mark])=>mark && periodIndex(date)===month);
       if(gigs.length){
@@ -542,6 +575,7 @@ function periodChart(groups,start,end){
         };
       }
     }
+    overview();
     if(selectedPeriod!==null) showSchedule(null);
     $("#plot").scrollLeft=$("#plot").scrollWidth;
   }
