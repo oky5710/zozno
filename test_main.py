@@ -191,16 +191,16 @@ class Pipeline(unittest.TestCase):
     def test_views(self, get):
         from songs import catalog, update_views
         get.return_value.json.return_value = {"items":[
-            {"id":"xtest","statistics":{"viewCount":"350"}},
+            {"id":"uOtC2ayGlpA","statistics":{"viewCount":"350"}},
             {"id":"ytest","statistics":{}}]}
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             update_views(root)
-            self.assertEqual(catalog(root)["views"], {"xtest":350})
+            self.assertEqual(catalog(root)["views"], {"uOtC2ayGlpA":350})
             self.assertNotIn("private",(root/"video-views.json").read_text())
             get.return_value.json.return_value["items"][0]["statistics"]["viewCount"]="380"
             update_views(root)
-            self.assertEqual([x["views"]["xtest"] for x in catalog(root)["history"]], [350,380])
+            self.assertEqual([x["views"]["uOtC2ayGlpA"] for x in catalog(root)["history"]], [350,380])
 
     def test_masked_singer(self):
         import viewer

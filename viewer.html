@@ -84,7 +84,18 @@ td a{text-decoration:underline;text-underline-offset:3px}
 #tracks details{margin:0}
 #tracks details a{display:block;margin:10px 0;overflow-wrap:anywhere}
 #tracks td:first-child{white-space:normal;width:32%;font-weight:600}
-#tracks td:last-child{width:28%}
+#tracks td:last-child{width:17%}
+#songs .songsTable{max-height:550px}
+.ytCriteria{margin:12px 0;padding:12px 16px;background:#f4f6fc;border-radius:10px;font-size:13px}
+.ytCriteria p{margin-top:4px}
+#songs table{min-width:720px}
+#tracks button{padding:5px 9px;font-size:13px;color:#334fc4}
+#tracks button[aria-expanded=true]{background:#eef1ff}
+#tracks td.videoList{background:#f7f9fe;text-align:left;padding:8px 16px;font-weight:400}
+.videoList section{padding:8px 0}
+.videoList section+section{border-top:1px solid #e1e5ed}
+.videoList section div{flex:1;min-width:0;overflow-wrap:anywhere}
+.videoList small{display:block}
 #songs small{overflow-wrap:anywhere}
 @media(max-width:760px){.insights{grid-template-columns:1fr}.ranking{max-height:220px}#songs,#analysis{padding:12px}}
 #lyricRanks button{padding:3px 8px;border:0;color:#3049bc;background:#eff2ff}
@@ -185,9 +196,14 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </figure>
 <figure id="songs">
 <figcaption><h2>곡별 반응</h2><a href="https://zozno.kr/music" target="_blank" rel="noopener noreferrer">공식 음악 목록 ↗</a></figcaption>
-<small>필터에 맞는 고유 문서 수입니다. 곡명과 같은 일반 표현이 포함될 수 있습니다. 건수를 눌러 원문을 확인하세요.</small>
-<div class="songsTable"><table><thead><tr><th>곡명</th><th>언급 문서</th><th>유튜브 누적 조회</th><th>직전 대비 · 기록</th></tr></thead><tbody id="tracks"></tbody></table></div>
-<small id="viewInfo"></small>
+<div class="ytCriteria">
+<b>유튜브 조회수 집계 기준</b>
+<p>곡명과 조준호·ZOZNO·좋아서하는밴드를 조합해 검색합니다. 한글·영문 제목을 같은 곡으로 묶고, 동명이인 후보와 여러 곡이 함께 확인되는 검색 영상은 제외합니다.</p>
+<p>공식 홈페이지 연결 영상과 @Zozno 채널은 공식으로, 나머지는 기타 채널로 구분합니다. 음원·뮤직비디오·라이브·직캠·커버 등 수집한 영상의 공개 누적 조회수를 영상 ID당 한 번만 더합니다.</p>
+</div>
+<small>곡명을 눌러 영상을 제외하거나 복원할 수 있습니다. 기간·채널 필터는 언급 문서에만 적용됩니다.</small>
+<div class="songsTable"><table><thead><tr><th>곡명</th><th>언급 문서</th><th>공식</th><th>기타 채널</th><th>유튜브 합계</th><th>직전 대비 · 기록</th></tr></thead><tbody id="tracks"></tbody></table></div>
+<small id="ytStatus" role="status"></small> <small id="viewInfo"></small>
 </figure>
 <section id="modes" aria-label="중복 기준"></section>
 <div id="count" aria-live="polite"></div>
@@ -419,13 +435,82 @@ function insights(groups){
   }
   $("#metric").onchange=rank;
   rank();
-  $("#tracks").replaceChildren();
-  const songs=Object.entries(music.tracks).map(([name,id])=>({
-    name,id,hits:docs.filter(r=>r.songs.includes(name))
-  })).sort((a,b)=>(music.views[b.id]??-1)-(music.views[a.id]??-1)||b.hits.length-a.hits.length);
-  for(const {name,id,hits} of songs){
-    const row=add($("#tracks"),"tr");
-    add(row,"td",name);
+  drawSongs(docs);
+}
+const ytKey="zozno.yt.excluded.v1";
+let hiddenVideos=new Set(), expandedSong=null, songDocs=[];
+function readExclusions(value){
+  try{
+    const ids=JSON.parse(value||"[]");
+    if(Array.isArray(ids)) hiddenVideos=new Set(ids);
+  }catch{}
+}
+if(parent===window){
+  try{readExclusions(localStorage.getItem(ytKey))}catch{}
+}else{
+  window.addEventListener("message",event=>{
+    if(event.source!==parent||event.data?.key!==ytKey) return;
+    if(event.data.status) $("#ytStatus").textContent=event.data.status;
+    else {readExclusions(event.data.value);drawSongs(songDocs)}
+  });
+}
+function toggleVideo(id){
+  if(hiddenVideos.has(id)) hiddenVideos.delete(id);
+  else hiddenVideos.add(id);
+  const value=JSON.stringify([...hiddenVideos]);
+  if(parent!==window) parent.postMessage({key:ytKey,value},"*");
+  else try{
+    localStorage.setItem(ytKey,value);
+    $("#ytStatus").textContent="이 브라우저에 저장됨";
+  }catch{$("#ytStatus").textContent="적용됨 · 저장 불가"}
+  drawSongs(songDocs);
+}
+const viewText=n=>n==null?"미조회":fmt(n)+"회";
+function videoList(row,song){
+  const cell=add(row,"td");
+  cell.colSpan=6;
+  cell.className="videoList";
+  for(const video of song.videos){
+    const {id,title,channel,kind,official}=video;
+    const excluded=hiddenVideos.has(id);
+    const line=add(cell,"section");
+    const body=add(line,"div");
+    const link=add(body,"a",title+" ↗");
+    link.href="https://www.youtube.com/watch?v="+encodeURIComponent(id);
+    link.target="_blank";link.rel="noopener noreferrer";
+    add(body,"small",[official?"공식":"기타 채널",channel,kind,excluded?"합계 제외":""].filter(Boolean).join(" · "));
+    const record=add(line,"details");
+    add(record,"summary",viewText(music.views[id]));
+    for(const point of [...(music.history||[])].reverse()){
+      if(point.views[id]!=null) add(record,"div",point.checked+" · "+viewText(point.views[id]));
+    }
+    const button=add(line,"button",excluded?"복원":"제외");
+    button.setAttribute("aria-label",title+" "+button.textContent);
+    button.onclick=()=>toggleVideo(id);
+  }
+}
+function drawSongs(docs){
+  songDocs=docs;
+  const table=$("#tracks");
+  table.replaceChildren();
+  const catalog={...music.videos};
+  for(const [name,id] of Object.entries(music.tracks)){
+    catalog[id]??={song:name,title:name,official:true,kind:"홈페이지 연결"};
+  }
+  const songs=Object.keys(music.tracks).map(name=>{
+    const videos=Object.entries(catalog).filter(([,info])=>info.song===name)
+      .map(([id,info])=>({id,...info})).sort((a,b)=>(music.views[b.id]??-1)-(music.views[a.id]??-1));
+    const included=videos.filter(v=>!hiddenVideos.has(v.id)&&music.views[v.id]!=null);
+    const sum=list=>list.length?list.reduce((n,v)=>n+music.views[v.id],0):null;
+    return {name,videos,included,total:sum(included),official:sum(included.filter(v=>v.official)),
+      other:sum(included.filter(v=>!v.official)),hits:docs.filter(r=>r.songs.includes(name))};
+  }).sort((a,b)=>(b.total??-1)-(a.total??-1)||b.hits.length-a.hits.length);
+  for(const song of songs){
+    const {name,hits,included}=song;
+    const row=add(table,"tr");
+    const button=add(add(row,"td"),"button",name+" · "+included.length+"개");
+    button.setAttribute("aria-expanded",expandedSong===name);
+    button.onclick=()=>{expandedSong=expandedSong===name?null:name;drawSongs(docs)};
     const cell=add(row,"td");
     if(hits.length){
       const detail=add(cell,"details");
@@ -436,20 +521,26 @@ function insights(groups){
         a.href=doc.link; a.target="_blank"; a.rel="noopener noreferrer";
       }
     } else cell.textContent="0건";
-    const link=add(add(row,"td"),"a",(music.views[id]==null?"미조회":fmt(music.views[id])+"회")+" ↗");
-    link.href="https://www.youtube.com/watch?v="+id;
-    link.target="_blank"; link.rel="noopener noreferrer";
-    const history=(music.history||[]).filter(point=>point.views[id]!=null).reverse();
+    add(row,"td",song.official==null?"—":viewText(song.official));
+    add(row,"td",song.other==null?"—":viewText(song.other));
+    add(add(row,"td"),"b",song.total==null?"—":viewText(song.total));
     const record=add(row,"td");
-    if(!history.length){record.textContent="—";continue}
-    const details=add(record,"details");
-    const delta=history.length>1?history[0].views[id]-history[1].views[id]:null;
-    const label=music.views[id]==null?"지난 기록":delta===null?"첫 기록":(delta>0?"+":"")+fmt(delta)+"회";
-    add(details,"summary",label);
-    for(const point of history) add(details,"div",point.checked+" · "+fmt(point.views[id])+"회");
+    const history=(music.history||[]).slice().reverse();
+    const totalAt=point=>included.reduce((n,v)=>n+point.views[v.id],0);
+    if(included.length && history.length){
+      const details=add(record,"details");
+      const comparable=history[1]&&included.every(v=>history[1].views[v.id]!=null);
+      const delta=comparable?song.total-totalAt(history[1]):null;
+      add(details,"summary",delta==null?"기록":(delta>0?"+":"")+fmt(delta)+"회");
+      for(const point of history){
+        const complete=included.every(v=>point.views[v.id]!=null);
+        add(details,"div",point.checked+" · "+(complete?viewText(totalAt(point)):"비교 불가"));
+      }
+    }else record.textContent="—";
+    if(expandedSong===name) videoList(add(table,"tr"),song);
   }
-  $("#viewInfo").textContent="유튜브는 공식 사이트 ‘전곡 듣기’에 연결된 곡당 영상 1개의 누적 조회수로 기간 필터와 무관합니다. 직전 대비를 누르면 수집 기록을 볼 수 있습니다. "+
-    (music.checked?"조회 시각 "+music.checked:"조회수를 불러오려면 YOUTUBE_API_KEY 설정 후 uv run python main.py youtube-views 를 실행하세요.");
+  $("#viewInfo").textContent=(music.checked?"조회 "+music.checked:"미수집")+
+    " · 증감은 현재 합산한 영상의 직전 기록과 비교합니다. — 표시는 합산할 조회수가 없는 경우입니다.";
 }
 function periodIndex(date){
   if(unit==="year") return Number(date.slice(0,4));

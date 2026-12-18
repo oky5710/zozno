@@ -2,27 +2,32 @@
 
 import { useEffect, useRef } from "react";
 
-const key = "zozno.ig.v1";
+const keys = ["zozno.ig.v1", "zozno.yt.excluded.v1"];
 
 export default function Home() {
   const frame = useRef<HTMLIFrameElement>(null);
-  // Keep the results sandbox opaque. Only relay the dedicated filter preference.
+  // Keep the results sandbox opaque. Only relay the dedicated filter preferences.
   useEffect(() => {
     function save(event: MessageEvent) {
       const child = frame.current?.contentWindow;
-      if (!child || event.source !== child || event.data?.key !== key ||
+      if (!child || event.source !== child || !keys.includes(event.data?.key) ||
           typeof event.data.value !== "string") return;
+      const key = event.data.key;
       let status = "이 브라우저에 저장됨";
       try { localStorage.setItem(key, event.data.value); }
       catch { status = "적용됨 · 저장 불가"; }
       child.postMessage({key, status}, "*");
     }
     window.addEventListener("message", save);
+    // The results frame may finish loading before React hydrates.
+    load();
     return () => window.removeEventListener("message", save);
   }, []);
   function load() {
     try {
-      frame.current?.contentWindow?.postMessage({key, value:localStorage.getItem(key)}, "*");
+      for (const key of keys) {
+        frame.current?.contentWindow?.postMessage({key, value:localStorage.getItem(key)}, "*");
+      }
     } catch { /* Browser storage disabled */ }
   }
   return <iframe ref={frame} onLoad={load} title="수집 결과" src="/results"
