@@ -140,7 +140,7 @@ uv run python main.py instagram --pages 2
 uv run python main.py view
 ```
 
-Next.js를 사용 중이면 수집 후 새로고침한다. 기본 태그는 search.toml의 [instagram] tags에서 바꾼다. 한 번만 다른 태그를 수집하려면 `uv run python main.py instagram --tags zozno 좋아밴`처럼 입력한다. Graph API v27.0에서 태그별 recent_media와 top_media를 각각 최대 --pages 페이지까지 요청한다. 기본은 1페이지다. 빈 응답은 0건으로 처리한다. 중간 실패 시 앞서 완료한 태그는 유지한다. 자동 실행은 설정하지 않는다.
+Next.js를 사용 중이면 수집 후 새로고침한다. 기본 태그는 search.toml의 [instagram] tags에서 바꾼다. 한 번만 다른 태그를 수집하려면 `uv run python main.py instagram --tags zozno 좋아밴`처럼 입력한다. Graph API v27.0에서 태그별 recent_media와 top_media를 각각 최대 --pages 페이지까지 요청한다. 기본은 1페이지다. 빈 응답은 0건으로 처리한다. 중간 실패 시 앞서 완료한 태그는 유지한다. 자동 실행은 아래 macOS 예약 설정을 사용한다.
 
 - data/naver/mentions.db 안의 ig_posts에는 게시물 ID별 최신 정보, ig_matches에는 발견한 태그와 조회 경로를 저장한다. 수집일은 마지막으로 관측한 날짜이며 게시일은 한국 시간 기준이다. 인기·최신 표본이라 과거 전체 언급량을 나타내지 않는다.
 - 인스타그램 채널을 누르면 조건 편집기가 열린다. 쉼표로 나눈 단어를 한 줄 안에서 AND 또는 OR로 연결한다. 포함 줄끼리도 AND 또는 OR를 선택한다. 포함 줄이 비면 모두 허용하고, 제외 줄은 하나라도 충족하면 제외한다. 예를 들어 포함 AND ‘조준호, 공연’과 포함 OR ‘zozno, 좋아밴’을 OR로 묶고 제외 OR ‘유도, 조준현’을 추가할 수 있다.
@@ -161,3 +161,18 @@ Explorer의 Facebook 사용자 토큰을 숨김 입력하면 현재 설정과 �
 - 홈페이지 연결 영상과 @Zozno 채널은 공식으로 분류한다. 기타 채널에는 비공식·출처 미확인 영상이 포함된다. 제목 등을 기준으로 음원·뮤직비디오·라이브·직캠·커버·기타를 추정한다.
 - 조회수는 확인된 영상 ID별로 한 번만 합산한다. 곡명을 눌러 영상별 조회수와 기록을 확인하고 제외·복원할 수 있다. 제외 설정은 해당 브라우저에 저장하며 터미널 집계에는 적용되지 않는다.
 - 수집 시각별 기록은 data/naver/video-views.json에 유지한다. 현재 합산한 영상의 직전 기록이 모두 있을 때 증감을 표시한다. 수집 전 기록은 복원할 수 없다. 검색 표본이므로 전체 유튜브 재생량을 의미하지 않는다.
+
+## Mac에서 매일 자동 수집
+
+프로젝트 폴더에서 아래 명령으로 사용자 launchd 예약을 등록한다. 재등록하면 시간이 변경된다.
+
+```bash
+uv run python daily.py install --time 09:00
+uv run python daily.py run
+uv run python daily.py status
+```
+
+- Mac 현지 시간 기준 네이버와 Instagram 각 2페이지, YouTube 기존 영상 조회수를 매일 갱신한다. 최초 실행과 매주 월요일에는 관련 영상 검색도 수행한다. 예약은 설치 후 다음 지정 시각부터 실행되며 run은 오늘 분을 즉시 실행한다.
+- API 키는 기존 .env에 둔다. 터미널과 Next.js는 꺼도 된다. 사용자가 로그인한 상태여야 하며 잠자기 중 놓친 예약은 깨울 때 실행될 수 있다. 전원 종료 또는 로그아웃 시 누락될 수 있다.
+- 예약 로그는 data/daily/daily.log에 남는다. 같은 날 run을 다시 실행하면 성공한 작업은 건너뛴다. 수동 run 결과는 터미널에 표시된다. 플랫폼 하나가 실패해도 나머지는 진행된다. Instagram 토큰 만료 시 교체 후 run을 실행한다.
+- 브라우저를 새로고침하면 갱신된 데이터를 볼 수 있다. 예약 해제는 `uv run python daily.py remove`로 한다. 다른 Mac에는 자동으로 설치되지 않는다.
