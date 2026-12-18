@@ -186,7 +186,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <figure id="songs">
 <figcaption><h2>곡별 반응</h2><a href="https://zozno.kr/music" target="_blank" rel="noopener noreferrer">공식 음악 목록 ↗</a></figcaption>
 <small>필터에 맞는 고유 문서 수입니다. 곡명과 같은 일반 표현이 포함될 수 있습니다. 건수를 눌러 원문을 확인하세요.</small>
-<div class="songsTable"><table><thead><tr><th>곡명</th><th>언급 문서</th><th>유튜브 누적 조회</th></tr></thead><tbody id="tracks"></tbody></table></div>
+<div class="songsTable"><table><thead><tr><th>곡명</th><th>언급 문서</th><th>유튜브 누적 조회</th><th>직전 대비 · 기록</th></tr></thead><tbody id="tracks"></tbody></table></div>
 <small id="viewInfo"></small>
 </figure>
 <section id="modes" aria-label="중복 기준"></section>
@@ -422,7 +422,7 @@ function insights(groups){
   $("#tracks").replaceChildren();
   const songs=Object.entries(music.tracks).map(([name,id])=>({
     name,id,hits:docs.filter(r=>r.songs.includes(name))
-  })).sort((a,b)=>b.hits.length-a.hits.length);
+  })).sort((a,b)=>(music.views[b.id]??-1)-(music.views[a.id]??-1)||b.hits.length-a.hits.length);
   for(const {name,id,hits} of songs){
     const row=add($("#tracks"),"tr");
     add(row,"td",name);
@@ -439,8 +439,16 @@ function insights(groups){
     const link=add(add(row,"td"),"a",(music.views[id]==null?"미조회":fmt(music.views[id])+"회")+" ↗");
     link.href="https://www.youtube.com/watch?v="+id;
     link.target="_blank"; link.rel="noopener noreferrer";
+    const history=(music.history||[]).filter(point=>point.views[id]!=null).reverse();
+    const record=add(row,"td");
+    if(!history.length){record.textContent="—";continue}
+    const details=add(record,"details");
+    const delta=history.length>1?history[0].views[id]-history[1].views[id]:null;
+    const label=music.views[id]==null?"지난 기록":delta===null?"첫 기록":(delta>0?"+":"")+fmt(delta)+"회";
+    add(details,"summary",label);
+    for(const point of history) add(details,"div",point.checked+" · "+fmt(point.views[id])+"회");
   }
-  $("#viewInfo").textContent="유튜브는 공식 사이트 ‘전곡 듣기’에 연결된 곡당 영상 1개의 누적 조회수로 기간 필터와 무관합니다. "+
+  $("#viewInfo").textContent="유튜브는 공식 사이트 ‘전곡 듣기’에 연결된 곡당 영상 1개의 누적 조회수로 기간 필터와 무관합니다. 직전 대비를 누르면 수집 기록을 볼 수 있습니다. "+
     (music.checked?"조회 시각 "+music.checked:"조회수를 불러오려면 YOUTUBE_API_KEY 설정 후 uv run python main.py youtube-views 를 실행하세요.");
 }
 function periodIndex(date){
