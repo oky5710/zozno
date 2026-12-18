@@ -32,3 +32,28 @@ class InstagramTest(TestCase):
                 self.assertIsNone(row["likes"])
                 self.assertEqual(row["comments"], 3)
                 self.assertNotIn("never-store", db.execute("SELECT payload FROM ig_posts").fetchone()[0])
+
+    def test_token_diagnostics(self):
+        from instagram import api_error, Bearer, read_token
+        from unittest.mock import patch
+        import requests
+        with patch.dict("os.environ", INSTAGRAM_ACCESS_TOKEN="Bearer fake-token"):
+            token = read_token()
+        request = requests.Request("GET", "https://graph.facebook.com/", auth=Bearer(token)).prepare()
+        self.assertEqual(request.headers["Authorization"], "Bearer fake-token")
+        self.assertNotIn(token, request.url)
+        error = dict(code=190, error_subcode=463, message="expired " + token)
+        result = str(api_error("zozno", "123/top_media", Mock(status_code=400), error))
+        for expected in ("top_media", "190", "463", "만료"):
+            self.assertIn(expected, result)
+        self.assertNotIn(token, result)
+
+    def test_prompt_does_not_persist(self):
+        import os
+        from instagram import read_token
+        from unittest.mock import patch
+        with patch.dict(os.environ, INSTAGRAM_ACCESS_TOKEN="old"), \
+             patch("sys.stdin.isatty", return_value=True), \
+             patch("getpass.getpass", return_value="new"):
+            self.assertEqual(read_token(True), "new")
+            self.assertEqual(os.environ["INSTAGRAM_ACCESS_TOKEN"], "old")

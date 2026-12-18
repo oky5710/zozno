@@ -216,11 +216,12 @@ if __name__ == "__main__":
     parser.add_argument("mode",choices=["instagram","youtube-views","view","check-api","init-db","demo","collect","analyze"])
     parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
     parser.add_argument("--tags", nargs="+", help="Instagram 수집 태그 (공백으로 구분)")
+    parser.add_argument("--prompt-token", action="store_true", help="Instagram 토큰을 숨김 입력해 이번 실행에만 사용")
     args = parser.parse_args()
     root = Path("data/demo" if args.mode=="demo" else "data/naver")
     if args.mode == "instagram":
         import instagram
-        instagram.collect(root, args.tags or cfg["instagram"]["tags"], args.pages)
+        instagram.collect(root, args.tags or cfg["instagram"]["tags"], args.pages, prompt=args.prompt_token)
     elif args.mode == "youtube-views":
         from songs import update_views
         update_views(root)
