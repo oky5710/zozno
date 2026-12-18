@@ -176,3 +176,20 @@ uv run python daily.py status
 - API 키는 기존 .env에 둔다. 터미널과 Next.js는 꺼도 된다. 사용자가 로그인한 상태여야 하며 잠자기 중 놓친 예약은 깨울 때 실행될 수 있다. 전원 종료 또는 로그아웃 시 누락될 수 있다.
 - 예약 로그는 data/daily/daily.log에 남는다. 같은 날 run을 다시 실행하면 성공한 작업은 건너뛴다. 수동 run 결과는 터미널에 표시된다. 플랫폼 하나가 실패해도 나머지는 진행된다. Instagram 토큰 만료 시 교체 후 run을 실행한다.
 - 브라우저를 새로고침하면 갱신된 데이터를 볼 수 있다. 예약 해제는 `uv run python daily.py remove`로 한다. 다른 Mac에는 자동으로 설치되지 않는다.
+
+## Docker Compose로 개인용 배포
+
+Docker Desktop 또는 Linux의 Docker Engine과 Compose v2를 사용한다. 프로젝트 루트에 기존 .env와 data 폴더를 둔다. 다른 서버로 옮길 때는 수집을 멈춘 뒤 data 전체를 백업·복사하고 .env는 별도로 안전하게 전달한다. 클론만 하면 두 항목 모두 빠진다.
+
+```bash
+mkdir -p data/naver
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail 30 collector
+```
+
+- http://127.0.0.1:3000 에 접속한다. 기존 개발 서버를 종료하거나 .env에 ZOZNO_PORT=3100을 지정한다. Linux에서 data 쓰기 권한 오류가 나면 소유자의 숫자 UID와 GID를 각각 ZOZNO_UID, ZOZNO_GID로 .env에 지정한다. 기본값은 둘 다 1000이다.
+- web은 읽기 전용으로 결과를 조회하고 collector만 .env의 키를 받는다. 키나 수집 자료는 이미지에 포함하지 않는다. .env 변경은 `docker compose up -d --force-recreate collector`로 적용한다. SQLite를 쓰므로 한 서버에서 수집기는 하나만 운영한다.
+- 매일 한국 시간 09:00에 실행한다. 09시 이후 시작하면 당일 미완료 작업을 실행한다. 즉시 실행 또는 실패 재시도는 `docker compose exec collector .venv/bin/python daily.py run`을 사용한다. Mac 예약을 이미 설치했다면 `uv run python daily.py remove`로 중복 예약을 해제한다. 예약에는 전원이 켜진 호스트와 실행 중인 Docker가 필요하다.
+- 소스·search.toml 변경 후에는 `docker compose up -d --build --force-recreate`를 실행한다. 종료는 `docker compose down`이며 호스트의 data는 유지된다.
+- 로그인 기능이 없어 포트를 외부로 공개하지 않는다. 원격 서버에서는 내 컴퓨터에서 `ssh -N -L 3100:127.0.0.1:3000 사용자@서버주소`로 터널을 연 후 http://127.0.0.1:3100 에 접속한다.

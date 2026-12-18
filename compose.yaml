@@ -1,0 +1,37 @@
+x-app: &app
+  image: zozno-local:latest
+  init: true
+  user: "${ZOZNO_UID:-1000}:${ZOZNO_GID:-1000}"
+  restart: unless-stopped
+  environment:
+    TZ: Asia/Seoul
+    HOME: /tmp
+  logging:
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  collector:
+    build: .
+    <<: *app
+    working_dir: /app
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    command: ["/bin/sh", "-c", ".venv/bin/python main.py init-db && exec .venv/bin/python scheduler.py"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/app/data/naver/mentions.db"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  web:
+    pull_policy: never
+    <<: *app
+    depends_on:
+      collector:
+        condition: service_healthy
+    volumes:
+      - ./data/naver:/app/data/naver:ro
+    ports:
+      - "127.0.0.1:${ZOZNO_PORT:-3000}:3000"
