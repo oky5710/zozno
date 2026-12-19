@@ -31,6 +31,9 @@ summary{color:var(--zz-navy);cursor:pointer;font-weight:600}
 main.home #period{font-size:13px;gap:10px}
 main.home select,main.home #period :is(input,button){height:34px;padding:5px 9px;font-size:13px;border-radius:7px}
 main.home select{padding-right:32px}
+main.home .dateActions{display:flex;align-items:center;gap:10px}
+main.home #hint{margin:0}
+main.home #clearDates{flex:none}
 main.home #clearDates{background:#e5e7eb;border-color:#d1d5db;color:#374151}
 main.home #clearDates:hover{background:#d1d5db}
 #period{margin:18px 0 6px}
@@ -120,7 +123,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <select id="basis" aria-label="날짜 기준"><option value="date">게시일 기준</option><option value="collected">수집일 기준</option></select>
 <label>시작일 <input type="date" id="start"></label>
 <label>종료일 <input type="date" id="end"></label>
-<button id="clearDates">전체 기간</button>
+<div class="dateActions"><button id="clearDates">전체 기간</button></div>
 </section>
 <small id="hint" role="status"></small>
 <div><small>채널별 수집 건수 · URL 중복 포함</small></div>
@@ -208,6 +211,7 @@ $("#igPanel").hidden=isHome;
 $("#searchControls").hidden=isHome;
 $("#documents").hidden=$("#sort").hidden=!isMentions;
 if(isHome) $("main").classList.add("home");
+if(isHome) $(".dateActions").append($("#hint"));
 if(!isHome) $("main").prepend(Object.assign(document.createElement("h1"),{textContent:isSongs?"곡별 반응":"언급량 분석"}));
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
@@ -598,7 +602,7 @@ function render(keepChart=false){
   hint.classList.toggle("error",Boolean(invalid));
   hint.textContent=invalid?"종료일을 시작일과 같거나 이후로 설정하세요.":
     (start||end)?"한국 시간 기준 · 시작일과 종료일 포함"+(basis==="date"?" · 게시일 미상 제외":""):
-    "전체 기간 · 게시일 미상 포함";
+    isHome?"게시일 미상 포함":"전체 기간 · 게시일 미상 포함";
   const igTest=compileIG(active);
   const igRows=rows.filter(r=>r.source==="instagram");
   $("#igCount").textContent="조건 일치 "+igRows.filter(igTest).length+" / 수집 "+igRows.length+"건";
