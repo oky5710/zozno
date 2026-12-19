@@ -20,8 +20,7 @@ input[type=search]{flex:1;min-width:200px}select{max-width:100%}
 article{background:white;border-radius:12px;border:1px solid var(--zz-line);margin-top:12px;padding:22px}
 h3{font-size:18px;margin:10px 0 6px;letter-spacing:-.4px}a{color:var(--zz-navy);text-decoration:none}a:hover{text-decoration:underline}
 p{margin:0;color:var(--zz-muted)}article{overflow-wrap:anywhere}
-.meta b{background:var(--zz-blue-soft);color:var(--zz-deep);padding:3px 9px;border-radius:5px}
-.meta b.blog{background:var(--zz-green-soft);color:var(--zz-grass)}.meta b.webkr{background:var(--zz-blue-soft);color:var(--zz-deep)}
+.meta b{--platform:var(--naver);background:color-mix(in srgb,var(--platform) 12%,white);color:color-mix(in srgb,var(--platform) 52%,black);padding:3px 9px;border-radius:5px}
 time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #count{margin:24px 0 0;font-weight:650}
 @media(max-width:640px){nav button{flex-basis:45%}input[type=search]{flex-basis:100%}time{margin-left:0}article{padding:16px}}
@@ -43,8 +42,8 @@ figcaption button{padding:3px 12px;font-size:18px}
 .month span{position:absolute;top:100%;padding-top:8px;white-space:nowrap;color:var(--zz-muted)}
 .stack{display:flex;flex-direction:column-reverse;width:58%;max-width:54px;border-radius:5px 5px 0 0;overflow:hidden;margin-top:4px}
 .stack i{min-height:1px}
-.naverFill{background:var(--zz-deep)}
-.igFill{background:var(--zz-grass)}
+.naverFill{background:var(--naver)}
+.igFill{background:var(--instagram)}
 #legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;font-variant-numeric:tabular-nums}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .month.peak b{font-weight:800;color:var(--zz-deep)}
@@ -103,7 +102,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 #igPanel section,#igPanel p{margin:10px 0}
 #igPanel input{flex:1;min-width:145px}
 #apply{background:var(--zz-navy);color:white}
-.meta b.instagram{color:var(--zz-grass);background:var(--zz-green-soft)}
+.meta b.instagram{--platform:var(--instagram)}
 
 </style>
 <!--SIDEBAR-->
