@@ -4,17 +4,18 @@ import { useEffect, useRef } from "react";
 
 const keys = ["zozno.ig.v1", "zozno.yt.excluded.v1"];
 
-export default function Dashboard({ mentions = false }: { mentions?: boolean }) {
+export default function Dashboard({ view }: { view?: "mentions" | "songs" }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const pendingFilters = useRef<string | null>(null);
   // Keep the results sandbox opaque. Accept only known preferences and a fixed navigation action.
   useEffect(() => {
     function save(event: MessageEvent) {
       const child = frame.current?.contentWindow;
       if (!child || event.source !== child) return;
-      if (event.data?.action === "openMentions") {
+      if (event.data?.action === "openMentions" || event.data?.action === "openSongs") {
         try { sessionStorage.setItem("zozno.filters", JSON.stringify(event.data.filters)); }
         catch { /* Navigation still works without storage. */ }
-        window.location.assign("/mentions");
+        window.location.assign(event.data.action === "openSongs" ? "/songs" : "/mentions");
         return;
       }
       if (event.data?.action === "openHome") {
@@ -40,8 +41,10 @@ export default function Dashboard({ mentions = false }: { mentions?: boolean }) 
   }, []);
   function load() {
     try {
-      if (mentions) {
-        const filters = sessionStorage.getItem("zozno.filters");
+      if (view) {
+        // Keep filters for the iframe load event if hydration finishes first.
+        pendingFilters.current ??= sessionStorage.getItem("zozno.filters");
+        const filters = pendingFilters.current;
         if (filters) {
           frame.current?.contentWindow?.postMessage({filters:JSON.parse(filters)}, "*");
           sessionStorage.removeItem("zozno.filters");
@@ -52,7 +55,8 @@ export default function Dashboard({ mentions = false }: { mentions?: boolean }) 
       }
     } catch { /* Browser storage disabled */ }
   }
-  return <iframe ref={frame} onLoad={load} title={mentions ? "언급량 분석" : "메인"} src={mentions ? "/results?view=mentions" : "/results"}
+  return <iframe ref={frame} onLoad={load} title={view === "songs" ? "곡별 반응" : view ? "언급량 분석" : "메인"}
+    src={view ? `/results?view=${view}` : "/results"}
     sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
     style={{display:"block", border:0, width:"100%", height:"100dvh"}} />;
 }

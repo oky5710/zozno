@@ -171,8 +171,9 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <div class="ranking"><table><thead><tr><th>순위</th><th>키워드</th><th>횟수</th><th>문서</th></tr></thead><tbody id="words"></tbody></table></div>
 </div>
 </figure>
+</div>
 <figure id="songs">
-<figcaption><h2>곡별 반응</h2><a href="https://zozno.kr/music" target="_blank" rel="noopener noreferrer">공식 음악 목록 ↗</a></figcaption>
+<figcaption><h2>언급 문서와 유튜브 조회수</h2><a href="https://zozno.kr/music" target="_blank" rel="noopener noreferrer">공식 음악 목록 ↗</a></figcaption>
 <div class="ytCriteria">
 <b>유튜브 조회수 집계 기준</b>
 <p>곡명과 조준호·ZOZNO·좋아서하는밴드를 조합해 검색합니다. 한글·영문 제목을 같은 곡으로 묶고, 동명이인 후보와 여러 곡이 함께 확인되는 검색 영상은 제외합니다.</p>
@@ -182,7 +183,6 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <div class="songsTable"><table><thead><tr><th>곡명</th><th>언급 문서</th><th>공식</th><th>기타 채널</th><th>유튜브 합계</th><th>직전 대비 · 기록</th></tr></thead><tbody id="tracks"></tbody></table></div>
 <small id="ytStatus" role="status"></small> <small id="viewInfo"></small>
 </figure>
-</div>
 <div id="documents">
 <section id="modes" aria-label="중복 기준"></section>
 <div id="count" aria-live="polite"></div>
@@ -194,7 +194,9 @@ td a{text-decoration:underline;text-underline-offset:3px}
 const events=/*EVENTS*/;
 const rows=/*ROWS*/;
 const $=s=>document.querySelector(s);
-$("#overview").hidden=$("#trend").hidden=$("#seeDocs").hidden=isMentions;
+$("#overview").hidden=$("#trend").hidden=$("#seeDocs").hidden=!isHome;
+$("#songs").hidden=!isSongs;
+if(isSongs) $("h1").textContent="곡별 반응";
 $("#documents").hidden=$("#sort").hidden=!isMentions;
 if(isMentions) $("h1").textContent="언급량 분석";
 $("#seeDocs").onclick=()=>$('.side [data-page="mentions"]').click();
@@ -301,6 +303,7 @@ function insights(groups){
     const doc=group.find(r=>r.terms);
     if(doc) docs.push(doc);
   }
+  if(isSongs) return drawSongs(docs);
   const terms=new Map();
   for(const doc of docs){
     for(const [word,n] of Object.entries(doc.terms)){
@@ -323,7 +326,6 @@ function insights(groups){
   }
   $("#metric").onchange=rank;
   rank();
-  drawSongs(docs);
 }
 const ytKey="zozno.yt.excluded.v1";
 let hiddenVideos=new Set(), expandedSong=null, songDocs=[];
@@ -339,7 +341,7 @@ if(parent===window){
   window.addEventListener("message",event=>{
     if(event.source!==parent||event.data?.key!==ytKey) return;
     if(event.data.status) $("#ytStatus").textContent=event.data.status;
-    else if(!isMentions) {readExclusions(event.data.value);drawSongs(songDocs)}
+    else if(isSongs) {readExclusions(event.data.value);drawSongs(songDocs)}
   });
 }
 function toggleVideo(id){
@@ -618,7 +620,7 @@ function render(keepChart=false){
 
     groups.get(row.key).push(row);
   }
-  if(!isMentions && !keepChart) periodChart(groups,basis==="date"?start:"",basis==="date"?end:"");
+  if(isHome && !keepChart) periodChart(groups,basis==="date"?start:"",basis==="date"?end:"");
   $("#clearPeriod").hidden=listPeriod===null;
   if(listPeriod!==null){
     $("#clearPeriod").textContent=periodLabel(listPeriod)+" 게시 문서 · 기간 선택 해제 ×";
@@ -709,7 +711,7 @@ function currentFilters(){
   return {channel,unit,listPeriod,active,term:$("#term").value,query:$("#query").value,
           start:$("#start").value,end:$("#end").value,basis:$("#basis").value};
 }
-if(isMentions) window.addEventListener("message",event=>{
+if(!isHome) window.addEventListener("message",event=>{
   const filters=event.data?.filters;
   if(event.source!==parent || !filters || receivedFilters) return;
   receivedFilters=true;

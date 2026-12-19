@@ -138,6 +138,8 @@ class Pipeline(unittest.TestCase):
             self.assertIn('data-page="results" aria-current="page"', page)
             self.assertEqual(page.count('aria-current="page"'), 1)
             self.assertIn('href="/mentions"', page)
+            self.assertIn('href="/songs"', page)
+            self.assertIn('href="/songs"', lyrics)
             self.assertIn('data-page="lyrics" aria-current="page"', lyrics)
             self.assertIn('id="lyricScope"', lyrics)
             self.assertNotIn("가수 조준호 공연", lyrics)
