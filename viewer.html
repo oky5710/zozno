@@ -28,6 +28,7 @@ time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #modes{margin-top:20px;gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
 details{margin-top:12px;font-size:13px;color:var(--zz-muted)}
 summary{color:var(--zz-navy);cursor:pointer;font-weight:600}
+main.home select{height:34px;padding:5px 32px 5px 9px;font-size:13px;border-radius:7px}
 #period{margin:18px 0 6px}
 #period label{display:flex;align-items:center;gap:8px}
 #hint{display:block;margin-bottom:14px}
@@ -202,6 +203,7 @@ $("#songs").hidden=!isSongs;
 $("#igPanel").hidden=isHome;
 $("#searchControls").hidden=isHome;
 $("#documents").hidden=$("#sort").hidden=!isMentions;
+if(isHome) $("main").classList.add("home");
 if(!isHome) $("main").prepend(Object.assign(document.createElement("h1"),{textContent:isSongs?"곡별 반응":"언급량 분석"}));
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
