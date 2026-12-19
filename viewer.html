@@ -34,8 +34,6 @@ main.home select{padding-right:32px}
 main.home .dateActions{display:flex;align-items:center;gap:10px}
 main.home #hint{margin:0}
 main.home #clearDates{flex:none}
-main.home #clearDates{background:#e5e7eb;border-color:#d1d5db;color:#374151}
-main.home #clearDates:hover{background:#d1d5db}
 #period{margin:18px 0 6px}
 #period label{display:flex;align-items:center;gap:8px}
 #hint{display:block;margin-bottom:14px}
@@ -66,9 +64,9 @@ figcaption button{padding:3px 12px;font-size:18px}
 #plot{padding-bottom:32px}
 .month .gig{position:absolute;top:calc(100% + 32px);color:var(--zz-rust);background:var(--zz-warm);border:1px solid var(--zz-warm-line);font-size:12px;padding:3px 7px;border-radius:16px;white-space:nowrap}
 .month .gig:hover,.month .gig[aria-pressed=true]{background:var(--zz-rust);color:white}
-#calendar{margin-top:14px;border-top:1px solid var(--zz-line);padding-top:12px}
-#calendar summary{font-weight:600;font-size:15px;color:var(--zz-navy)}
-#calendar section{margin:10px 0}
+.calendarWrap{position:relative;margin-top:14px;border-top:1px solid var(--zz-line);padding-top:12px}
+#calendar summary{padding:5px 84px 5px 0;min-height:34px;font-weight:600;font-size:15px;color:var(--zz-navy)}
+#allEvents{position:absolute;right:0;top:12px}
 #calendar div{max-height:330px;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:560px}
 td,th{padding:10px;border-bottom:1px solid var(--zz-line)}
@@ -80,10 +78,15 @@ td a{text-decoration:underline;text-underline-offset:3px}
 .month .bar[aria-pressed=true] .stack{filter:brightness(.85)}
 .month .bar:focus-visible{outline:2px solid var(--zz-navy);outline-offset:-2px}
 #searchControls[hidden],#trend[hidden],#sort[hidden]{display:none}
-#clearPeriod{margin-top:15px;color:var(--zz-deep);background:var(--zz-blue-soft)}
-#units{gap:3px;background:var(--zz-soft);padding:3px;border-radius:10px}
-#units button{border:0;padding:6px 12px;font-size:14px}
-#units button[aria-pressed=false]{background:transparent}
+#clearPeriod{margin-top:15px}
+#units{gap:4px}
+main.home :is(#clearDates,#allEvents,#clearPeriod,.chartActions button){
+  min-height:34px;padding:5px 10px;font-size:13px;border-radius:7px;
+  background:#e5e7eb;border-color:#d1d5db;color:#374151
+}
+main.home .chartActions :is(#older,#newer){width:34px;padding:0;font-size:18px;line-height:1}
+main.home :is(#clearDates,#allEvents,#clearPeriod,.chartActions button):enabled:hover{background:#d1d5db}
+main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-color:var(--zz-navy);color:white}
 .insights{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(285px,1fr);align-items:center;gap:18px;margin-top:18px}
 #cloud{width:100%;height:auto}
 #noTerms{padding:30px}
@@ -162,13 +165,15 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <small id="chartScope">표시 구간 합계</small>
 </div>
 <div id="plot"><div id="bars" role="list" aria-label="월별 고유 문서 수"></div></div>
-<small>막대를 눌러 기간을 선택한 뒤 언급량 분석 메뉴에서 목록을 확인하세요. 🟠 공연 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
+<small>막대를 눌러 기간을 선택한 뒤 언급량 분석 메뉴에서 목록을 확인하세요. 🟠 일정 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
+<div class="calendarWrap">
 <details id="calendar">
-<summary>공연 일정</summary>
-<section><button id="allEvents">전체 기간</button><label><input type="checkbox" id="extras"> 방송·강연 등 기타 기록 포함</label></section>
-<small>한국 시간 · 날짜만 있는 경우 시각 미기재 · 쯤은 추정일 · 공연명 클릭 시 출처 열기</small>
-<div><table><thead><tr><th>공연 일시</th><th>공연명</th><th>장소</th><th>분류</th></tr></thead><tbody id="schedule"></tbody></table></div>
+<summary>활동 일정</summary>
+<small>한국 시간 · 날짜만 있는 경우 시각 미기재 · 쯤은 추정일 · 활동명 클릭 시 출처 열기</small>
+<div><table><thead><tr><th>일시</th><th>활동명</th><th>장소</th><th>분류</th></tr></thead><tbody id="schedule"></tbody></table></div>
 </details>
+<button id="allEvents">전체 기간</button>
+</div>
 </figure>
 <button hidden id="clearPeriod"></button>
 <div id="overview">
@@ -466,9 +471,8 @@ for(const button of document.querySelectorAll("#units button")){
 let selectedPeriod=null;
 function showSchedule(month){
   selectedPeriod=month;
-  const selected=events.filter(([date,,,,mark])=>(mark||$("#extras").checked)
-    && (month===null||periodIndex(date)===month));
-  $("#calendar summary").textContent=(month===null?"전체":periodLabel(month))+" 공연 일정 · "+selected.length+"건";
+  const selected=month===null?events:events.filter(([date])=>periodIndex(date)===month);
+  $("#calendar summary").textContent=(month===null?"전체":periodLabel(month))+" 활동 일정 · "+selected.length+"건";
   $("#schedule").replaceChildren();
   for(const [date,title,venue,category,,url] of selected){
     const row=add($("#schedule"),"tr");
@@ -480,8 +484,7 @@ function showSchedule(month){
   for(const b of document.querySelectorAll(".month .gig"))
     b.setAttribute("aria-pressed",String(month)===b.dataset.period);
 }
-$("#allEvents").onclick=()=>showSchedule(null);
-$("#extras").onchange=()=>showSchedule(selectedPeriod);
+$("#allEvents").onclick=()=>{showSchedule(null);$("#calendar").open=true};
 function periodChart(groups,start,end){
   const [size,span]=windows[unit];
   for(const button of document.querySelectorAll("#units button")){
@@ -564,12 +567,12 @@ function periodChart(groups,start,end){
         segment.style.flex=String(value);
       }
       add(bar,"span",unit==="day"?periodLabel(month).slice(5):periodLabel(month));
-      const gigs=events.filter(([date,,,,mark])=>mark && periodIndex(date)===month);
+      const gigs=events.filter(([date])=>periodIndex(date)===month);
       if(gigs.length){
         const button=add(col,"button","● "+gigs.length);
         button.className="gig";button.dataset.period=String(month);
         button.title=gigs.map(([date,title,venue])=>[date,title,venue].join(" · ")).join("\n");
-        button.setAttribute("aria-label",periodLabel(month)+" 공연 "+gigs.length+"건 보기");
+        button.setAttribute("aria-label",periodLabel(month)+" 일정 "+gigs.length+"건 보기");
         button.onclick=()=>{
           showSchedule(month);
           $("#calendar").open=true;
