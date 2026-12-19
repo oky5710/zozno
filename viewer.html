@@ -65,8 +65,9 @@ figcaption button{padding:3px 12px;font-size:18px}
 .month .gig{position:absolute;top:calc(100% + 32px);color:var(--zz-rust);background:var(--zz-warm);border:1px solid var(--zz-warm-line);font-size:12px;padding:3px 7px;border-radius:16px;white-space:nowrap}
 .month .gig:hover,.month .gig[aria-pressed=true]{background:var(--zz-rust);color:white}
 .calendarWrap{position:relative;margin-top:14px;border-top:1px solid var(--zz-line);padding-top:12px}
-#calendar summary{padding:5px 84px 5px 0;min-height:34px;font-weight:600;font-size:15px;color:var(--zz-navy)}
-#allEvents{position:absolute;right:0;top:12px}
+#calendar{margin:0}
+#calendar summary{padding-right:84px;line-height:34px;font-weight:600;font-size:15px;color:var(--zz-navy)}
+#allEvents{height:34px;position:absolute;right:0;top:12px}
 #calendar div{max-height:330px;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:560px}
 td,th{padding:10px;border-bottom:1px solid var(--zz-line)}
@@ -176,7 +177,7 @@ main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-colo
 <small>한국 시간 · 날짜만 있는 경우 시각 미기재 · 쯤은 추정일 · 활동명 클릭 시 출처 열기</small>
 <div><table><thead><tr><th>일시</th><th>활동명</th><th>장소</th><th>분류</th></tr></thead><tbody id="schedule"></tbody></table></div>
 </details>
-<button id="allEvents">전체 기간</button>
+<button id="allEvents">전체 일정</button>
 </div>
 </figure>
 <div id="overview">
