@@ -20,3 +20,15 @@
   --zz-rust: color-mix(in srgb, var(--zz-sun) 62%, black);
   accent-color: var(--zz-deep);
 }
+
+@media (forced-colors: none) {
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    padding-right: 36px;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%231f2a5a' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-size: 16px 16px;
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+}
