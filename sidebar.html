@@ -15,24 +15,32 @@ body{padding-left:216px}
  .side .brand{padding:0;margin:0 auto 0 0;border:0;gap:6px}
  .side a{padding:12px 8px;margin:0;gap:6px;font-size:14px}
 }
+@media(max-width:420px){.side{flex-wrap:wrap}.side [role=navigation]{width:100%;justify-content:space-between}}
 @media(max-width:510px){.side svg,.brand i{display:none}.brand strong{font-size:15px}.side a{padding:12px 6px}}
 </style>
 <aside class="side">
   <div class="brand"><i aria-hidden="true">▂▆▄█</i><span><strong>ZOZNO</strong>Analytics</span></div>
   <div role="navigation" aria-label="분석 메뉴">
-    <a href="/" data-page="results"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M6 16V9m6 7V4m6 12v-5"/></svg>언급량 분석</a>
+    <a href="/" data-page="results"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M6 16V9m6 7V4m6 12v-5"/></svg>메인</a>
+    <a href="/mentions" data-page="mentions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg>언급량 분석</a>
     <a href="/lyrics" data-page="lyrics"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V6l12-3v11"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="18" cy="14" rx="3" ry="2.5"/></svg>가사 분석</a>
   </div>
 </aside>
 <script>
+const isMentions = new URLSearchParams(location.search).get("view")==="mentions";
+if (isMentions && document.querySelector('[data-page="results"][aria-current]')) {
+  document.querySelector('[data-page="results"]').removeAttribute("aria-current");
+  document.querySelector('[data-page="mentions"]').setAttribute("aria-current","page");
+}
 for (const link of document.querySelectorAll(".side a")) {
-  if (location.protocol === "file:") link.href = link.dataset.page + ".html";
+  if (location.protocol === "file:") link.href = link.dataset.page==="mentions" ? "results.html?view=mentions" : link.dataset.page + ".html";
   if (link.hasAttribute("aria-current")) {
     link.onclick = event => event.preventDefault();
-  } else if (window !== parent && link.dataset.page === "lyrics") {
+  } else if (window !== parent) {
     link.onclick = event => {
       event.preventDefault();
-      parent.postMessage({action:"openLyrics"}, "*");
+      const action = {lyrics:"openLyrics",results:"openHome",mentions:"openMentions"}[link.dataset.page];
+      parent.postMessage({action, filters:action==="openMentions" ? currentFilters() : undefined}, "*");
     };
   }
 }

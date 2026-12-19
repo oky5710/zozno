@@ -68,6 +68,8 @@ td a{text-decoration:underline;text-underline-offset:3px}
 .month .bar[aria-pressed=true]{background:#e5ebff;color:#213dae}
 .month .bar[aria-pressed=true] .stack{filter:brightness(.85)}
 .month .bar:focus-visible{outline:2px solid #334fc4;outline-offset:-2px}
+#trend[hidden],#sort[hidden]{display:none}
+#seeDocs{background:#254456;color:white;margin-top:15px}
 #clearPeriod{margin-top:15px;color:#2648a4;background:#edf2ff}
 #units{gap:3px;background:#eff2fa;padding:3px;border-radius:10px}
 #units button{border:0;padding:6px 12px;font-size:14px}
@@ -107,7 +109,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </style>
 <!--SIDEBAR-->
 <main>
-<h1>언급량 분석</h1>
+<h1>메인</h1>
 <small id="notice"></small>
 <section id="period" aria-label="기간 필터">
 <select id="basis" aria-label="날짜 기준"><option value="date">게시일 기준</option><option value="collected">수집일 기준</option></select>
@@ -136,7 +138,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <select id="sort" aria-label="정렬"><option value="new">최근 수집순</option><option value="date">최근 게시순</option></select>
 <button id="reset">초기화</button>
 </section>
-<figure>
+<figure id="trend">
 <figcaption>
 <div><section><h2 id="chartTitle">월별 언급량</h2>
 <section id="units" aria-label="집계 단위">
@@ -150,7 +152,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <small id="chartScope">표시 구간 합계</small>
 </div>
 <div id="plot"><div id="bars" role="list" aria-label="월별 고유 문서 수"></div></div>
-<small>막대를 누르면 해당 기간의 문서만 표시됩니다. 🟠 공연 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
+<small>막대를 눌러 기간을 선택한 뒤 고유 문서 보기에서 목록을 확인하세요. 🟠 공연 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
 <details id="calendar">
 <summary>공연 일정</summary>
 <section><button id="allEvents">전체 기간</button><label><input type="checkbox" id="extras"> 방송·강연 등 기타 기록 포함</label></section>
@@ -159,6 +161,8 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </details>
 </figure>
 <button hidden id="clearPeriod"></button>
+<button id="seeDocs">고유 문서 보기 →</button>
+<div id="overview">
 <figure id="analysis">
 <figcaption><h2>연관 키워드</h2><select id="metric" aria-label="키워드 순위 기준"><option value="count">출현 횟수순</option><option value="docs">문서 수순</option></select></figcaption>
 <small id="sample"></small>
@@ -179,15 +183,22 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <div class="songsTable"><table><thead><tr><th>곡명</th><th>언급 문서</th><th>공식</th><th>기타 채널</th><th>유튜브 합계</th><th>직전 대비 · 기록</th></tr></thead><tbody id="tracks"></tbody></table></div>
 <small id="ytStatus" role="status"></small> <small id="viewInfo"></small>
 </figure>
+</div>
+<div id="documents">
 <section id="modes" aria-label="중복 기준"></section>
 <div id="count" aria-live="polite"></div>
 <div id="list"></div>
 <footer><button id="prev">← 이전</button><span id="page"></span><button id="next">다음 →</button></footer>
+</div>
 </main>
 <script>
 const events=/*EVENTS*/;
 const rows=/*ROWS*/;
 const $=s=>document.querySelector(s);
+$("#overview").hidden=$("#trend").hidden=$("#seeDocs").hidden=isMentions;
+$("#documents").hidden=$("#sort").hidden=!isMentions;
+if(isMentions) $("h1").textContent="언급량 분석";
+$("#seeDocs").onclick=()=>$('.side [data-page="mentions"]').click();
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
 const size=20, fmt=n=>n.toLocaleString("ko-KR");
@@ -277,7 +288,7 @@ if(parent===window){
   window.addEventListener("message",event=>{
     if(event.source!==parent || event.data?.key!==storageKey) return;
     if(event.data.status) $("#status").textContent=event.data.status;
-    else {loadIG(event.data.value);refresh()}
+    else if(!receivedFilters) {loadIG(event.data.value);render()}
   });
 }
 let unit="month";
@@ -329,7 +340,7 @@ if(parent===window){
   window.addEventListener("message",event=>{
     if(event.source!==parent||event.data?.key!==ytKey) return;
     if(event.data.status) $("#ytStatus").textContent=event.data.status;
-    else {readExclusions(event.data.value);drawSongs(songDocs)}
+    else if(!isMentions) {readExclusions(event.data.value);drawSongs(songDocs)}
   });
 }
 function toggleVideo(id){
@@ -608,7 +619,7 @@ function render(keepChart=false){
 
     groups.get(row.key).push(row);
   }
-  if(!keepChart) periodChart(groups,basis==="date"?start:"",basis==="date"?end:"");
+  if(!isMentions && !keepChart) periodChart(groups,basis==="date"?start:"",basis==="date"?end:"");
   $("#clearPeriod").hidden=listPeriod===null;
   if(listPeriod!==null){
     $("#clearPeriod").textContent=periodLabel(listPeriod)+" 게시 문서 · 기간 선택 해제 ×";
@@ -619,8 +630,12 @@ function render(keepChart=false){
     }
     scope=scope.filter(r=>groups.has(r.key)&&r.date&&periodIndex(r.date)===listPeriod);
   }
+  if(!isMentions){
+    insights(groups);
+    $("#seeDocs").textContent="고유 문서 "+fmt(groups.size)+"건 보기 →";
+    return;
+  }
   const duplicates=Array.from(groups.values()).flatMap(group=>group.slice(1));
-  insights(groups);
   const unique=Array.from(groups.values(),group=>group[0]);
   for(const row of unique){
     if(!row.hash) continue;
@@ -690,6 +705,22 @@ $("#clearDates").onclick=()=>{clearDates();refresh()};
 $("#start").onchange=$("#end").onchange=$("#basis").onchange=refresh;
 $("#reset").onclick=()=>{unit="month";clearDates();$("#basis").value="date";mode="unique";channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
 for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render(true);$("#count").scrollIntoView()};
+let receivedFilters=false;
+function currentFilters(){
+  return {channel,unit,listPeriod,active,term:$("#term").value,query:$("#query").value,
+          start:$("#start").value,end:$("#end").value,basis:$("#basis").value};
+}
+if(isMentions) window.addEventListener("message",event=>{
+  const filters=event.data?.filters;
+  if(event.source!==parent || !filters || receivedFilters) return;
+  receivedFilters=true;
+  for(const key of ["term","query","start","end","basis"]) $("#"+key).value=filters[key];
+  channel=filters.channel;
+  unit=filters.unit;
+  listPeriod=filters.listPeriod;
+  editIG(filters.active);
+  render();
+});
 render();
 </script>
 </html>
