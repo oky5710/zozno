@@ -69,8 +69,9 @@ figcaption button{padding:3px 12px;font-size:18px}
 #calendar{margin:0}
 #calendar summary{padding-right:112px;line-height:34px;font-weight:600;font-size:15px;color:var(--zz-navy)}
 #allEvents{height:34px;position:absolute;right:0;top:12px}
-#scheduleHelp{position:absolute;right:82px;top:17px;width:24px;height:24px;padding:0;border-radius:50%;font:bold 14px/1 sans-serif;color:var(--zz-navy);cursor:help}
-#scheduleTip{position:absolute;bottom:calc(100% - 17px);right:0;z-index:4;max-width:100%;padding:8px 12px;border-radius:8px;background:var(--zz-navy);color:white;font-size:13px;line-height:1.6;word-break:keep-all}
+#scheduleHelp{position:absolute;right:82px;top:17px;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--zz-navy);cursor:help}
+#scheduleHelp svg{display:block;fill:currentColor;pointer-events:none}
+#scheduleTip{position:absolute;bottom:calc(100% - 17px);right:0;z-index:4;max-width:100%;padding:8px 12px;border-radius:8px;background:#f3f4f6;border:1px solid #4b5563;color:#1f2937;font-size:13px;line-height:1.6;word-break:keep-all}
 #calendar div{max-height:330px;overflow:auto}
 .eventCategory{padding:1px 5px;border-radius:999px;background:var(--zz-soft);color:var(--zz-navy);font-size:12px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:560px}
@@ -187,7 +188,11 @@ main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-colo
 <summary>활동 일정</summary>
 <div><table><thead><tr><th>일시</th><th>공연명</th><th>장소</th><th>분류</th></tr></thead><tbody id="schedule"></tbody></table></div>
 </details>
-<button type="button" id="scheduleHelp" aria-label="활동 일정 도움말" aria-describedby="scheduleTip">?</button>
+<button type="button" id="scheduleHelp" aria-label="활동 일정 도움말" aria-describedby="scheduleTip">
+  <svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m1 17h-2v-2h2zm2.07-7.75-.9.92c-.5.51-.86.97-1.04 1.69-.08.32-.13.68-.13 1.14h-2v-.5c0-.46.08-.9.22-1.31.2-.58.53-1.1.95-1.52l1.24-1.26c.46-.44.68-1.1.55-1.8-.13-.72-.69-1.33-1.39-1.53-1.11-.31-2.14.32-2.47 1.27-.12.37-.43.65-.82.65h-.3C8.4 9 8 8.44 8.16 7.88c.43-1.47 1.68-2.59 3.23-2.83 1.52-.24 2.97.55 3.87 1.8 1.18 1.63.83 3.38-.19 4.4"/>
+  </svg>
+</button>
 <span id="scheduleTip" role="tooltip" hidden>한국 시간 · 날짜만 있는 경우 시각 미기재 · 쯤은 추정일 · 공연명 클릭 시 출처 열기</span>
 <button id="allEvents">전체 일정</button>
 </div>
