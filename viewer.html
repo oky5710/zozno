@@ -209,7 +209,7 @@ function add(parent,tag,text=""){
   parent.append(el);
   return el;
 }
-$("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"제외 검색어 적용 후 · 동명이인 포함 가능";
+$("#notice").textContent=(rows.length?"최근 수집 "+rows[0].collected+" KST · ":"")+"동명이인 제외 규칙 적용";
 const defaults=/*IG_DEFAULTS*/;
 let active=defaults;
 const storageKey="zozno.ig.v1";
