@@ -196,6 +196,8 @@ const $=s=>document.querySelector(s);
 $("#overview").hidden=$("#trend").hidden=$("#seeDocs").hidden=!isHome;
 $("#songs").hidden=!isSongs;
 $("#igPanel").hidden=isHome;
+$("#term").hidden=$("#query").hidden=isHome;
+if(isHome) $("#period").append($("#reset"));
 if(isSongs) $("h1").textContent="곡별 반응";
 $("#documents").hidden=$("#sort").hidden=!isMentions;
 if(isMentions) $("h1").textContent="언급량 분석";
