@@ -97,7 +97,7 @@ npm ci
 npm run dev
 ```
 
-http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev만 실행한다. Next.js는 data/naver/results.html과 lyrics.html을 읽어서 제공한다. 화면 파일에는 수집 문서의 제목과 요약이 포함되므로 공개 범위에 주의한다. 종료하려면 Ctrl+C를 누른다.
+http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev만 실행한다. 화면은 TSX(React) 컴포넌트이며 `snapshot`이 만든 data/naver/dashboard.json과 lyrics.json을 읽어서 그린다. 오프라인용 results.html과 lyrics.html도 함께 생성된다. 화면 파일에는 수집 문서의 제목과 요약이 포함되므로 공개 범위에 주의한다. 종료하려면 Ctrl+C를 누른다.
 
 ### 월별·일별·연도별 언급량
 

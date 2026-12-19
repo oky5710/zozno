@@ -19,7 +19,7 @@ def sidebar(page):
     return template.replace(marker, marker + ' aria-current="page"', 1)
 
 
-def render(root, published, other_junho, matched, cfg):
+def dashboard_data(root, published, other_junho, matched, cfg):
     uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
     rows = []
     with closing(sqlite3.connect(uri, uri=True)) as db:
@@ -48,14 +48,18 @@ def render(root, published, other_junho, matched, cfg):
     for index, body in eligible.items():
         rows[index]["terms"] = terms[body]
         rows[index]["songs"] = mentions(body)
+    return dict(rows=rows, events=list(events()), music=catalog(root),
+                igDefaults=cfg.get("instagram", {"join": "OR", "rules": []}))
+
+
+def render(root, published, other_junho, matched, cfg, data=None):
+    data = data or dashboard_data(root, published, other_junho, matched, cfg)
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
-    defaults = json.dumps(cfg.get("instagram", {"join":"OR","rules":[]}), ensure_ascii=False)
-    template = template.replace("/*IG_DEFAULTS*/", defaults.replace("<", r"\u003c"))
-    data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
-    schedule = json.dumps(list(events()), ensure_ascii=False).replace("<", r"\u003c")
-    music = json.dumps(catalog(root), ensure_ascii=False).replace("<", r"\u003c")
+    def dump(value):
+        return json.dumps(value, ensure_ascii=False).replace("<", r"\u003c")
+    template = template.replace("/*IG_DEFAULTS*/", dump(data["igDefaults"]))
     template = template.replace("/*WORDCLOUD*/", asset("wordcloud.js")).replace("<!--SIDEBAR-->", sidebar("results"))
-    return template.replace("/*MUSIC*/", music).replace("/*EVENTS*/", schedule).replace("/*ROWS*/", data)
+    return template.replace("/*MUSIC*/", dump(data["music"])).replace("/*EVENTS*/", dump(data["events"])).replace("/*ROWS*/", dump(data["rows"]))
 
 
 def asset(name):
@@ -75,11 +79,15 @@ def publish(target, content):
 
 def build(root, published, other_junho, matched, cfg):
     target = root / "results.html"
-    dashboard = render(root, published, other_junho, matched, cfg)
+    data = dashboard_data(root, published, other_junho, matched, cfg)
+    dashboard = render(root, published, other_junho, matched, cfg, data)
     lyrics = asset("lyrics.html").replace("<!--SIDEBAR-->", sidebar("lyrics"))
     lyrics = lyrics.replace("/*WORDCLOUD*/", asset("wordcloud.js"))
     lyrics = lyrics.replace("/*LYRICS*/", asset("lyrics-stats.json").replace("<", r"\u003c"))
     publish(root / "lyrics.html", lyrics)
+    # Next.js(TSX) 화면이 읽는 데이터
+    publish(root / "dashboard.json", json.dumps(data, ensure_ascii=False))
+    publish(root / "lyrics.json", asset("lyrics-stats.json"))
     publish(target, dashboard)
     return target
 
