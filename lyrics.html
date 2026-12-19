@@ -6,31 +6,31 @@
 <title>가사 분석 · ZOZNO Analytics</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f5f6f9;color:#182137;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif}
+body{margin:0;background:var(--zz-paper);color:var(--zz-ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif}
 main{width:min(1060px,92%);margin:auto}
 
 a{color:inherit;text-decoration:none}
 
 h1{margin:34px 0 0;letter-spacing:-1px}
-p,small{color:#657085}
+p,small{color:var(--zz-muted)}
 p{margin:4px 0 24px}
-figure{margin:0 0 40px;background:white;border:1px solid #e1e5ed;border-radius:16px;padding:24px}
+figure{margin:0 0 40px;background:white;border:1px solid var(--zz-line);border-radius:16px;padding:24px}
 section{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-select,button{border:1px solid #dae0eb;border-radius:8px;padding:10px;background:white;color:inherit;font:inherit;cursor:pointer;max-width:100%}
+select,button{border:1px solid var(--zz-line);border-radius:8px;padding:10px;background:white;color:inherit;font:inherit;cursor:pointer;max-width:100%}
 #lyricSong{flex:1;min-width:min(215px,100%)}
 .insights{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:20px;align-items:center;margin:24px 0}
 canvas{width:100%;height:auto}
-.ranking{max-height:420px;overflow:auto;border:1px solid #e1e5ed;border-radius:12px}
+.ranking{max-height:420px;overflow:auto;border:1px solid var(--zz-line);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
-th,td{padding:9px;border-bottom:1px solid #edf0f6}
-th{position:sticky;top:0;background:#f5f7fb}
+th,td{padding:9px;border-bottom:1px solid var(--zz-soft)}
+th{position:sticky;top:0;background:var(--zz-paper)}
 :is(th,td):nth-child(n+3){text-align:right}
 #lyricRanks button{overflow-wrap:anywhere}
 @media(max-width:760px){figure{padding:14px}.insights{grid-template-columns:1fr}.ranking{max-height:300px}select{width:100%}}
-#lyricRanks button{padding:3px 8px;border:0;color:#3049bc;background:#eff2ff}
-#lyricRanks button[aria-pressed=true]{background:#334fc4;color:white}
+#lyricRanks button{padding:3px 8px;border:0;color:var(--zz-deep);background:var(--zz-blue-soft)}
+#lyricRanks button[aria-pressed=true]{background:var(--zz-navy);color:white}
 #distribution{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#distribution a{border-radius:8px;background:#e3f5ef;color:#096653;padding:5px 9px;font-size:13px}
+#distribution a{border-radius:8px;background:var(--zz-green-soft);color:var(--zz-grass);padding:5px 9px;font-size:13px}
 </style>
 <!--SIDEBAR-->
 <main>

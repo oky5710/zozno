@@ -9,6 +9,7 @@ test_*.py
 !lyrics-stats.json
 !viewer.html
 !sidebar.html
+!theme.css
 !lyrics.html
 !wordcloud.js
 !docs/

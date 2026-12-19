@@ -15,7 +15,8 @@ from storage import active_rows
 
 def sidebar(page):
     marker = f'data-page="{page}"'
-    return asset("sidebar.html").replace(marker, marker + ' aria-current="page"', 1)
+    template = asset("sidebar.html").replace("/*THEME*/", asset("theme.css"))
+    return template.replace(marker, marker + ' aria-current="page"', 1)
 
 
 def render(root, published, other_junho, matched, cfg):

@@ -6,7 +6,10 @@ function drawCloud(top,metric,canvas=$("#cloud"),empty=$("#noTerms")){
   canvas.hidden=!top.length;
   empty.hidden=!!top.length;
   ctx.clearRect(0,0,1400,880);
-  const boxes=[], colors=["#253d9b","#087e76","#5666ce","#903f86","#b55022","#285986"];
+  const style=getComputedStyle(canvas);
+  const boxes=[], colors=["navy","grass","deep","rust","ink"].map(
+    key=>style.getPropertyValue("--zz-"+key).trim()
+  );
   ctx.textBaseline="middle";
   ctx.textAlign="center";
   top.forEach(({word,[metric]:value},index)=>{

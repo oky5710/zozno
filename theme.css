@@ -1,0 +1,20 @@
+/* https://zozno.kr/tokens.css · mxq48l6n */
+:root {
+  --zz-navy: #1f2a5a;
+  --zz-sun: #ef6a35;
+  --zz-ink: #12152a;
+  --zz-sky: #abc0d4;
+  --zz-grass: #3a6428;
+  --zz-deep: #23478f;
+  --zz-muted: color-mix(in srgb, var(--zz-navy) 68%, white);
+  --zz-line: color-mix(in srgb, var(--zz-sky) 52%, white);
+  --zz-paper: color-mix(in srgb, var(--zz-sky) 12%, white);
+  --zz-soft: color-mix(in srgb, var(--zz-sky) 22%, white);
+  --zz-blue-soft: color-mix(in srgb, var(--zz-deep) 9%, white);
+  --zz-green-soft: color-mix(in srgb, var(--zz-grass) 11%, white);
+  --zz-warm: color-mix(in srgb, var(--zz-sun) 12%, white);
+  --zz-warm-line: color-mix(in srgb, var(--zz-sun) 44%, white);
+  --zz-light: color-mix(in srgb, var(--zz-sky) 55%, white);
+  --zz-rust: color-mix(in srgb, var(--zz-sun) 62%, black);
+  accent-color: var(--zz-deep);
+}
