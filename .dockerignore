@@ -8,6 +8,8 @@ test_*.py
 !songs.json
 !lyrics-stats.json
 !viewer.html
+!lyrics.html
+!wordcloud.js
 !docs/
 docs/*
 !docs/events.csv

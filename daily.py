@@ -21,14 +21,18 @@ def run_jobs(day, folder):
     if day.weekday() == 0 or not (folder / "discovered.ok").exists():
         # Discovery also updates existing views. Fall back if search quota runs out.
         tasks.insert(-1, ("discovery", "youtube-search"))
+    tasks.append(("snapshot", "snapshot"))
     for name, *args in tasks:
         marker = folder / f"{day}-{name}.ok"
         if marker.exists():
             continue
         print(datetime.now().isoformat(timespec="seconds"), name, "시작", flush=True)
         try:
+            if name != "snapshot":
+                (folder / f"{day}-snapshot.ok").unlink(missing_ok=True)
             result = subprocess.run([sys.executable, "-u", "main.py", *args],
-                                    cwd=ROOT, timeout=1800, capture_output=True,
+                                    cwd=ROOT, env={**os.environ, "ZOZNO_DEFER_SNAPSHOT": "1"},
+                                    timeout=1800, capture_output=True,
                                     text=True, encoding="utf-8", errors="replace")
             if result.returncode:
                 # Do not log raw HTTP errors, request URLs, or secrets.

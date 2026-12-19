@@ -91,12 +91,13 @@ FROM collection_runs ORDER BY id DESC LIMIT 10;
 Node.js 22 또는 24와 기존 Python 환경(프로젝트 루트에서 `uv sync`)이 필요하다. 이미 수집한 데이터는 그대로 사용한다.
 
 ```bash
+uv run python main.py snapshot
 cd frontend
 npm ci
 npm run dev
 ```
 
-http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev만 실행한다. 새로고침할 때마다 서버가 Python 조회 화면을 다시 생성해 표시한다. 로컬 SQLite 원본이 포함되므로 외부에 공개하지 않는다. 종료하려면 Ctrl+C를 누른다.
+http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev만 실행한다. Next.js는 data/naver/results.html과 lyrics.html을 읽어서 제공한다. 화면 파일에는 수집 문서의 제목과 요약이 포함되므로 공개 범위에 주의한다. 종료하려면 Ctrl+C를 누른다.
 
 ### 월별·일별·연도별 언급량
 
@@ -112,7 +113,14 @@ http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev�
 
 ## 키워드와 곡별 반응
 
-Next.js 화면을 새로고침하거나 프로젝트 루트에서 `uv run python main.py view`를 실행한다. Kiwi가 제목·요약을 분석하므로 첫 화면이 열리기까지 시간이 걸릴 수 있다.
+Next.js 화면을 새로고침하거나 프로젝트 루트에서 `uv run python main.py view`를 실행한다. 메인 화면 상단의 **가사 분석**을 누르면 별도 페이지 `/lyrics`가 열린다.
+
+### 화면 갱신
+
+- Docker 수집기 시작 시와 개별 수집 성공 후 Python이 문서별 키워드와 곡 정보를 미리 계산해 저장한다. 일일 작업은 플랫폼별 수집을 마친 뒤 한 번만 화면을 만든다. 일부 수집이 실패해도 저장된 데이터까지 반영한다.
+- 페이지 요청 시 Python이나 SQLite를 실행하지 않는다. 브라우저는 저장된 문서별 결과를 현재 필터에 맞춰 집계하고 차트를 그린다.
+- 기존 DB로 처음 화면을 만들거나 검색 조건과 가사 통계를 변경한 뒤에는 `uv run python main.py snapshot`을 실행한다. Docker에서는 `docker compose exec collector .venv/bin/python main.py snapshot`을 사용한다. 외부 API를 호출하지 않는다.
+- 각 파일은 작성이 끝나면 교체한다. 분석에 실패하면 직전 결과가 남는다. 초기 파일이 없을 때는 HTTP 503이 반환된다.
 
 - 기간·채널·검색어·선택한 막대에 해당하는 문서 중 관련성 규칙을 통과한 URL별 한 건을 사용한다. 중복 확인 모드는 분석에 영향을 주지 않는다.
 - 두 글자 이상 명사와 외국어에서 검색 대상 이름과 불용어를 빼고 상위 50개를 표시한다. search.toml의 dictionary와 stop으로 조정한다. 횟수는 반복을 포함하며 문서 수는 같은 글에서 한 번만 센다. 선택한 지표가 워드클라우드의 크기를 결정한다.

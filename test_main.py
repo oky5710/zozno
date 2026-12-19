@@ -6,6 +6,16 @@ import main
 
 
 class Pipeline(unittest.TestCase):
+    def test_failed_publish_keeps_previous_snapshot(self):
+        import viewer
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "results.html"
+            viewer.publish(target, "previous")
+            with patch.object(Path, "replace", side_effect=OSError), self.assertRaises(OSError):
+                viewer.publish(target, "new")
+            self.assertEqual(target.read_text(), "previous")
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
     def test_filter(self):
         self.assertTrue(main.matched("조 준호 좋아서 하는 밴드"))
         self.assertTrue(main.matched("Zo Zno"))
@@ -122,6 +132,11 @@ class Pipeline(unittest.TestCase):
                 ("news", "조준호 가수", dict(title="가수 조준호 공연", link="https://b.kr")),
             ])
             page = viewer.build(root, main.published, main.other_junho, main.matched, main.cfg).read_text()
+            self.assertIn('href="/lyrics"', page)
+            self.assertNotIn('id="lyricScope"', page)
+            lyrics = (root / "lyrics.html").read_text(encoding="utf-8")
+            self.assertIn('id="lyricScope"', lyrics)
+            self.assertNotIn("가수 조준호 공연", lyrics)
             self.assertNotIn("조 준호 가수", page)
             self.assertIn("조준호 가수", page)
             self.assertEqual(main.prepare(root), [(None, "가수 조준호 공연")])

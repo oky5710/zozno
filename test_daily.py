@@ -20,7 +20,7 @@ class DailyTest(unittest.TestCase):
     def test_retry_failed_only(self, call):
         success = CompletedProcess([], 0)
         call.side_effect = [success, CompletedProcess([], 1, stderr="하위 코드 463"),
-                            success, success]
+                            success, success, success, success]
         with tempfile.TemporaryDirectory() as tmp:
             day = date(2026, 12, 21)
             root = Path(tmp)
@@ -28,12 +28,24 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(daily.run_jobs(day, root), [])
             self.assertEqual(daily.run_jobs(day, root), [])
             self.assertEqual([c.args[0][3] for c in call.call_args_list],
-                             ["collect", "instagram", "youtube-search", "instagram"])
+                             ["collect", "instagram", "youtube-search", "snapshot", "instagram", "snapshot"])
 
     @patch("daily.subprocess.run")
     def test_search_failure_falls_back_to_views(self, call):
         success = CompletedProcess([], 0)
-        call.side_effect = [success, success, CompletedProcess([], 1, stderr="quota"), success]
+        call.side_effect = [success, success, CompletedProcess([], 1, stderr="quota"), success, success]
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(daily.run_jobs(date(2026, 12, 22), Path(tmp)), ["discovery"])
-            self.assertEqual(call.call_args.args[0][3], "youtube-views")
+            self.assertEqual(call.call_args_list[-2].args[0][3], "youtube-views")
+
+    @patch("daily.subprocess.run")
+    def test_retry_snapshot_without_collection(self, call):
+        success = CompletedProcess([], 0)
+        call.side_effect = [success] * 3 + [CompletedProcess([], 1, stderr="error"), success]
+        with tempfile.TemporaryDirectory() as tmp:
+            day, root = date(2026, 12, 21), Path(tmp)
+            self.assertEqual(daily.run_jobs(day, root), ["snapshot"])
+            self.assertEqual(daily.run_jobs(day, root), [])
+            self.assertEqual(daily.run_jobs(day, root), [])
+            self.assertEqual([c.args[0][3] for c in call.call_args_list],
+                             ["collect", "instagram", "youtube-search", "snapshot", "snapshot"])

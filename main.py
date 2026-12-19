@@ -213,7 +213,7 @@ def report(root, docs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["instagram","youtube-search","youtube-views","view","check-api","init-db","demo","collect","analyze"])
+    parser.add_argument("mode",choices=["snapshot","instagram","youtube-search","youtube-views","view","check-api","init-db","demo","collect","analyze"])
     parser.add_argument("--pages",type=int,choices=range(1,11),default=1)
     parser.add_argument("--tags", nargs="+", help="Instagram 수집 태그 (공백으로 구분)")
     parser.add_argument("--prompt-token", action="store_true", help="Instagram 토큰을 숨김 입력해 이번 실행에만 사용")
@@ -242,7 +242,22 @@ if __name__ == "__main__":
         except requests.RequestException as exc:
             status = exc.response.status_code if exc.response is not None else type(exc).__name__
             raise SystemExit(f"네이버 수집 실패 ({status}). 이번 DB 저장은 취소됐습니다. CSV는 일부만 저장됐을 수 있습니다.") from None
-    else:
+    elif args.mode in ("demo", "analyze"):
         if args.mode == "demo":
             save_raw(root, demo())
         report(root, prepare(root))
+
+    if args.mode == "snapshot" or (
+        args.mode not in ("demo", "view") and not os.getenv("ZOZNO_DEFER_SNAPSHOT")
+    ):
+        from viewer import build
+        if not (root / "mentions.db").is_file():
+            raise SystemExit("먼저 main.py init-db 또는 collect를 실행하세요.")
+        try:
+            print("분석 화면 갱신", build(root, published, other_junho, matched, cfg))
+        except Exception:
+            if args.mode != "init-db":
+                raise
+            import traceback
+            traceback.print_exc()
+            print("초기 분석 실패 · 기존 화면 유지, snapshot으로 재시도하세요.")
