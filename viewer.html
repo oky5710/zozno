@@ -87,13 +87,17 @@ main.home :is(#clearDates,#allEvents,#clearPeriod,.chartActions button){
 main.home .chartActions :is(#older,#newer){width:34px;padding:0;font-size:18px;line-height:1}
 main.home :is(#clearDates,#allEvents,#clearPeriod,.chartActions button):enabled:hover{background:#d1d5db}
 main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-color:var(--zz-navy);color:white}
-.insights{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(285px,1fr);align-items:center;gap:18px;margin-top:18px}
+.insights{display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,27%,320px);align-items:center;gap:18px;margin-top:18px}
 #cloud{width:100%;height:auto}
 #noTerms{padding:30px}
-.ranking,.songsTable{max-height:354px;overflow:auto}
+.ranking{max-height:290px;overflow:auto}
+.songsTable{max-height:354px;overflow:auto}
 .songsTable{margin:15px 0}
 .insights table,.songsTable table{min-width:0;width:100%;font-variant-numeric:tabular-nums}
-.insights td,.insights th,.songsTable td,.songsTable th{padding:9px 6px}
+.ranking table{font-size:12px}
+.ranking :is(td,th){padding:5px 6px}
+#words td:nth-child(2){overflow-wrap:anywhere}
+.songsTable td,.songsTable th{padding:9px 6px}
 #words td:nth-child(2){font-weight:650;overflow-wrap:anywhere}
 #words td:nth-child(n+3),.ranking th:nth-child(n+3),.songsTable :is(th,td):last-child{text-align:right}
 #tracks details{margin:0}
