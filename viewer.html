@@ -126,7 +126,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <div class="dateActions"><button id="clearDates">전체 기간</button></div>
 </section>
 <small id="hint" role="status"></small>
-<div><small>채널별 수집 건수 · URL 중복 포함</small></div>
+<div id="channelNote" hidden><small>채널별 수집 건수 · URL 중복 포함</small></div>
 <nav aria-label="채널"></nav>
 <details id="igPanel" hidden>
 <summary>인스타그램 조건 편집　<span id="igCount"></span></summary>
@@ -208,6 +208,7 @@ const $=s=>document.querySelector(s);
 $("#overview").hidden=$("#trend").hidden=!isHome;
 $("#songs").hidden=!isSongs;
 $("#igPanel").hidden=isHome;
+$("#channelNote").hidden=isHome;
 $("#searchControls").hidden=isHome;
 $("#documents").hidden=$("#sort").hidden=!isMentions;
 if(isHome) $("main").classList.add("home");
