@@ -70,6 +70,7 @@ figcaption button{padding:3px 12px;font-size:18px}
 #calendar summary{padding-right:84px;line-height:34px;font-weight:600;font-size:15px;color:var(--zz-navy)}
 #allEvents{height:34px;position:absolute;right:0;top:12px}
 #calendar div{max-height:330px;overflow:auto}
+.eventCategory{padding:1px 5px;border-radius:999px;background:var(--zz-soft);color:var(--zz-navy);font-size:12px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:560px}
 td,th{padding:10px;border-bottom:1px solid var(--zz-line)}
 th{position:sticky;top:0;background:var(--zz-paper)}
@@ -486,7 +487,9 @@ function showSchedule(month){
     add(row,"td",date);
     const a=add(add(row,"td"),"a",title+" ↗");
     a.href=url; a.target="_blank"; a.rel="noopener noreferrer";
-    add(row,"td",venue); add(row,"td",category);
+    add(row,"td",venue);
+    const cell=add(row,"td");
+    if(category) add(cell,"span",category).className="eventCategory";
   }
   for(const b of document.querySelectorAll(".month .gig"))
     b.setAttribute("aria-pressed",String(month)===b.dataset.period);
