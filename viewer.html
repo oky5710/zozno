@@ -54,7 +54,8 @@ figcaption button{padding:3px 12px;font-size:18px}
 #legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;font-variant-numeric:tabular-nums}
 #legend>div{flex:0 0 154px;white-space:nowrap}
 #legend b{display:inline-block;min-width:6ch;text-align:right}
-.chartActions{margin-left:auto;justify-content:flex-end}
+.chartActions{margin-left:auto;justify-content:flex-end;align-items:center}
+#chartNote{text-align:right;word-break:keep-all}
 @media(max-width:410px){#legend{column-gap:8px}#legend>div{flex-basis:135px}#legend b{min-width:4ch}}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .month.peak b{font-weight:800;color:var(--zz-deep)}
@@ -155,8 +156,9 @@ main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-colo
 </section>
 <figure id="trend">
 <figcaption>
-<div><h2 id="chartTitle">월별 언급량</h2><small id="chartNote"></small></div>
+<div><h2 id="chartTitle">월별 언급량</h2></div>
 <section class="chartActions">
+<small id="chartNote"></small>
 <section><button id="older" aria-label="이전 12개월">‹</button><span id="range"></span><button id="newer" aria-label="다음 12개월">›</button></section>
 <section id="units" aria-label="집계 단위">
 <button data-unit="month">월별</button><button data-unit="day">일별</button><button data-unit="year">연도별</button>
