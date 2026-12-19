@@ -9,7 +9,7 @@
 section,nav,footer,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 
 small,.meta,footer{color:var(--zz-muted);font-size:13px}
-#notice:first-child{display:block;padding-top:20px}
+#notice{display:block;padding:24px 0}
 h1{margin:36px 0 4px;letter-spacing:-1px}nav{margin:24px 0}
 button,select,input{background:white;border:1px solid var(--zz-line);border-radius:9px;color:inherit;padding:11px;font:inherit;min-width:0}
 button,select{cursor:pointer}button:hover{border-color:var(--zz-deep)}button:disabled{opacity:.5;cursor:default}
@@ -46,6 +46,10 @@ figcaption button{padding:3px 12px;font-size:18px}
 .naverFill{background:var(--naver)}
 .igFill{background:var(--instagram)}
 #legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;font-variant-numeric:tabular-nums}
+#legend>div{flex:0 0 154px;white-space:nowrap}
+#legend b{display:inline-block;min-width:6ch;text-align:right}
+.chartActions{margin-left:auto;justify-content:flex-end}
+@media(max-width:410px){#legend{column-gap:8px}#legend>div{flex-basis:135px}#legend b{min-width:4ch}}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .month.peak b{font-weight:800;color:var(--zz-deep)}
 .month:hover{background:var(--zz-soft)}
@@ -107,7 +111,6 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </style>
 <!--SIDEBAR-->
 <main>
-<small id="notice"></small>
 <section id="period" aria-label="기간 필터">
 <select id="basis" aria-label="날짜 기준"><option value="date">게시일 기준</option><option value="collected">수집일 기준</option></select>
 <label>시작일 <input type="date" id="start"></label>
@@ -137,11 +140,13 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </section>
 <figure id="trend">
 <figcaption>
-<div><section><h2 id="chartTitle">월별 언급량</h2>
+<div><h2 id="chartTitle">월별 언급량</h2><small id="chartNote"></small></div>
+<section class="chartActions">
+<section><button id="older" aria-label="이전 12개월">‹</button><span id="range"></span><button id="newer" aria-label="다음 12개월">›</button></section>
 <section id="units" aria-label="집계 단위">
 <button data-unit="month">월별</button><button data-unit="day">일별</button><button data-unit="year">연도별</button>
-</section></section><small id="chartNote"></small></div>
-<section><button id="older" aria-label="이전 12개월">‹</button><span id="range"></span><button id="newer" aria-label="다음 12개월">›</button></section>
+</section>
+</section>
 </figcaption>
 <div id="legend">
 <div><i class="naverFill"></i>네이버 <b id="nCount">0</b>건</div>
@@ -186,6 +191,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <div id="list"></div>
 <footer><button id="prev">← 이전</button><span id="page"></span><button id="next">다음 →</button></footer>
 </div>
+<small id="notice"></small>
 </main>
 <script>
 const events=/*EVENTS*/;
@@ -196,7 +202,7 @@ $("#songs").hidden=!isSongs;
 $("#igPanel").hidden=isHome;
 $("#searchControls").hidden=isHome;
 $("#documents").hidden=$("#sort").hidden=!isMentions;
-if(!isHome) $("#notice").before(Object.assign(document.createElement("h1"),{textContent:isSongs?"곡별 반응":"언급량 분석"}));
+if(!isHome) $("main").prepend(Object.assign(document.createElement("h1"),{textContent:isSongs?"곡별 반응":"언급량 분석"}));
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
 const size=20, fmt=n=>n.toLocaleString("ko-KR");
@@ -608,7 +614,12 @@ function render(keepChart=false){
     const b=add($("nav"),"button",label);
     add(b,"strong",fmt(key==="all"?filtered.length:filtered.filter(r=>r.source===key).length));
     b.setAttribute("aria-pressed",channel===key);
-    b.onclick=()=>{channel=key; $("#igPanel").open=!isHome&&key==="instagram"; refresh()};
+    if(isHome){
+      b.title=label+" 언급량 분석 보기";
+      b.onclick=()=>openChannel(key);
+    }else{
+      b.onclick=()=>{channel=key; $("#igPanel").open=key==="instagram"; refresh()};
+    }
   }
   let scope=filtered.filter(inChannel);
   const groups=new Map(), content=new Map();
@@ -707,12 +718,33 @@ function currentFilters(){
   return {channel,unit,listPeriod,active,term:$("#term").value,query:$("#query").value,
           start:$("#start").value,end:$("#end").value,basis:$("#basis").value};
 }
+function openChannel(key){
+  const filters={...currentFilters(),channel:key,mode:"all"};
+  if(parent!==window){
+    parent.postMessage({action:"openMentions",filters},"*");
+    return;
+  }
+  const target=new URL($('.side [data-page="mentions"]').href);
+  if(location.protocol!=="file:") target.pathname="/results";
+  target.search=new URLSearchParams({view:"mentions",channel:key,unit,start:filters.start,
+    end:filters.end,basis:filters.basis,period:listPeriod??""});
+  location.assign(target);
+}
+const params=new URLSearchParams(location.search);
+if(isMentions && Object.hasOwn(labels,params.get("channel"))){
+  channel=params.get("channel");
+  mode="all";
+  for(const key of ["start","end","basis"]) if(params.has(key)) $("#"+key).value=params.get(key);
+  if(Object.hasOwn(windows,params.get("unit"))) unit=params.get("unit");
+  if(/^-?\d{1,7}$/.test(params.get("period"))) listPeriod=Number(params.get("period"));
+}
 if(!isHome) window.addEventListener("message",event=>{
   const filters=event.data?.filters;
   if(event.source!==parent || !filters || receivedFilters) return;
   receivedFilters=true;
   for(const key of ["term","query","start","end","basis"]) $("#"+key).value=filters[key];
   channel=filters.channel;
+  if(isMentions && filters.mode==="all") mode="all";
   unit=filters.unit;
   listPeriod=filters.listPeriod;
   editIG(filters.active);
