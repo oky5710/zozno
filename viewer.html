@@ -78,14 +78,13 @@ td a{text-decoration:underline;text-underline-offset:3px}
 .month .bar[aria-pressed=true] .stack{filter:brightness(.85)}
 .month .bar:focus-visible{outline:2px solid var(--zz-navy);outline-offset:-2px}
 #searchControls[hidden],#trend[hidden],#sort[hidden]{display:none}
-#clearPeriod{margin-top:15px}
 #units{gap:4px}
-main.home :is(#clearDates,#allEvents,#clearPeriod,.chartActions button){
+main.home :is(#clearDates,#allEvents,.chartActions button){
   min-height:34px;padding:5px 10px;font-size:13px;border-radius:7px;
   background:#e5e7eb;border-color:#d1d5db;color:#374151
 }
 main.home .chartActions :is(#older,#newer){width:34px;padding:0;font-size:18px;line-height:1}
-main.home :is(#clearDates,#allEvents,#clearPeriod,.chartActions button):enabled:hover{background:#d1d5db}
+main.home :is(#clearDates,#allEvents,.chartActions button):enabled:hover{background:#d1d5db}
 main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-color:var(--zz-navy);color:white}
 .insights{display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,27%,320px);align-items:center;gap:18px;margin-top:18px}
 #cloud{width:100%;height:auto}
@@ -180,7 +179,6 @@ main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-colo
 <button id="allEvents">전체 기간</button>
 </div>
 </figure>
-<button hidden id="clearPeriod"></button>
 <div id="overview">
 <figure id="analysis">
 <figcaption><h2>연관 키워드</h2><select id="metric" aria-label="키워드 순위 기준"><option value="count">출현 횟수순</option><option value="docs">문서 수순</option></select></figcaption>
@@ -601,7 +599,6 @@ function selectPeriod(month){
     b.setAttribute("aria-pressed",String(month)===b.dataset.period);
   render(true);
 }
-$("#clearPeriod").onclick=()=>selectPeriod(null);
 function render(keepChart=false){
   const term=$("#term").value.trim().toLowerCase();
   const query=$("#query").value;
@@ -648,9 +645,7 @@ function render(keepChart=false){
     groups.get(row.key).push(row);
   }
   if(isHome && !keepChart) periodChart(groups,basis==="date"?start:"",basis==="date"?end:"");
-  $("#clearPeriod").hidden=listPeriod===null;
   if(listPeriod!==null){
-    $("#clearPeriod").textContent=periodLabel(listPeriod)+" 게시 문서 · 기간 선택 해제 ×";
     for(const [key,group] of groups){
       const dated=group.find(r=>r.date);
       if(!dated || periodIndex(dated.date)!==listPeriod) groups.delete(key);
