@@ -9,6 +9,7 @@
 section,nav,footer,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 
 small,.meta,footer{color:var(--zz-muted);font-size:13px}
+#notice:first-child{display:block;padding-top:20px}
 h1{margin:36px 0 4px;letter-spacing:-1px}nav{margin:24px 0}
 button,select,input{background:white;border:1px solid var(--zz-line);border-radius:9px;color:inherit;padding:11px;font:inherit;min-width:0}
 button,select{cursor:pointer}button:hover{border-color:var(--zz-deep)}button:disabled{opacity:.5;cursor:default}
@@ -107,7 +108,6 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </style>
 <!--SIDEBAR-->
 <main>
-<h1>메인</h1>
 <small id="notice"></small>
 <section id="period" aria-label="기간 필터">
 <select id="basis" aria-label="날짜 기준"><option value="date">게시일 기준</option><option value="collected">수집일 기준</option></select>
@@ -197,9 +197,8 @@ $("#overview").hidden=$("#trend").hidden=$("#seeDocs").hidden=!isHome;
 $("#songs").hidden=!isSongs;
 $("#igPanel").hidden=isHome;
 $("#searchControls").hidden=isHome;
-if(isSongs) $("h1").textContent="곡별 반응";
 $("#documents").hidden=$("#sort").hidden=!isMentions;
-if(isMentions) $("h1").textContent="언급량 분석";
+if(!isHome) $("#notice").before(Object.assign(document.createElement("h1"),{textContent:isSongs?"곡별 반응":"언급량 분석"}));
 $("#seeDocs").onclick=()=>$('.side [data-page="mentions"]').click();
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
