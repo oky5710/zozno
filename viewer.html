@@ -6,10 +6,10 @@
 <title>ZOZNO Analytics · 수집 결과</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f9;color:#182137;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif}
-main,header div{width:min(1060px,92%);margin:auto}header{background:#14203a;color:white}
-header div,section,nav,footer,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header div{height:68px;letter-spacing:1px}header b{font-size:21px;letter-spacing:2px}header i{color:#80e5c6;font:24px monospace}
-small,.meta,footer{color:#657085;font-size:13px}header small{margin-left:auto;color:#b8c8df}
+main{width:min(1060px,92%);margin:auto}
+section,nav,footer,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+small,.meta,footer{color:#657085;font-size:13px}
 h1{margin:36px 0 4px;letter-spacing:-1px}nav{margin:24px 0}
 button,select,input{background:white;border:1px solid #dae0eb;border-radius:9px;color:inherit;padding:11px;font:inherit;min-width:0}
 button,select{cursor:pointer}button:hover{border-color:#475bc1}button:disabled{opacity:.5;cursor:default}
@@ -25,7 +25,7 @@ p{margin:0;color:#48546b}article{overflow-wrap:anywhere}
 .meta b.blog{background:#def7ed;color:#07664c}.meta b.webkr{background:#f4eaff;color:#75419b}
 time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #count{margin:24px 0 0;font-weight:650}
-@media(max-width:640px){nav button{flex-basis:45%}input[type=search]{flex-basis:100%}time{margin-left:0}article{padding:16px}header small{display:none}}
+@media(max-width:640px){nav button{flex-basis:45%}input[type=search]{flex-basis:100%}time{margin-left:0}article{padding:16px}}
 #modes{margin-top:20px;gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
 details{margin-top:12px;font-size:13px;color:#53617a}
 summary{color:#334fc4;cursor:pointer;font-weight:600}
@@ -103,11 +103,11 @@ td a{text-decoration:underline;text-underline-offset:3px}
 #igPanel input{flex:1;min-width:145px}
 #apply{background:#334fc4;color:white}
 .meta b.instagram{color:#a02965;background:#fce4f1}
-.pageLink{margin-left:auto;color:#a9f1de;font-size:14px;font-weight:600;letter-spacing:0}
+
 </style>
-<header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <a class="pageLink" target="_blank" rel="noopener" href="/*LYRIC_URL*/">가사 분석 ↗</a></div></header>
+<!--SIDEBAR-->
 <main>
-<h1>수집 결과</h1>
+<h1>언급량 분석</h1>
 <small id="notice"></small>
 <section id="period" aria-label="기간 필터">
 <select id="basis" aria-label="날짜 기준"><option value="date">게시일 기준</option><option value="collected">수집일 기준</option></select>
@@ -185,7 +185,6 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <footer><button id="prev">← 이전</button><span id="page"></span><button id="next">다음 →</button></footer>
 </main>
 <script>
-if (location.protocol === "file:") document.querySelector(".pageLink").href = "lyrics.html";
 const events=/*EVENTS*/;
 const rows=/*ROWS*/;
 const $=s=>document.querySelector(s);

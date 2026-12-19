@@ -13,6 +13,11 @@ from pathlib import Path
 from storage import active_rows
 
 
+def sidebar(page):
+    marker = f'data-page="{page}"'
+    return asset("sidebar.html").replace(marker, marker + ' aria-current="page"')
+
+
 def render(root, published, other_junho, matched, cfg):
     uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
     rows = []
@@ -48,7 +53,7 @@ def render(root, published, other_junho, matched, cfg):
     data = json.dumps(rows, ensure_ascii=False).replace("<", r"\u003c")
     schedule = json.dumps(list(events()), ensure_ascii=False).replace("<", r"\u003c")
     music = json.dumps(catalog(root), ensure_ascii=False).replace("<", r"\u003c")
-    template = template.replace("/*WORDCLOUD*/", asset("wordcloud.js")).replace("/*LYRIC_URL*/", "/lyrics")
+    template = template.replace("/*WORDCLOUD*/", asset("wordcloud.js")).replace("<!--SIDEBAR-->", sidebar("results"))
     return template.replace("/*MUSIC*/", music).replace("/*EVENTS*/", schedule).replace("/*ROWS*/", data)
 
 
@@ -70,7 +75,7 @@ def publish(target, content):
 def build(root, published, other_junho, matched, cfg):
     target = root / "results.html"
     dashboard = render(root, published, other_junho, matched, cfg)
-    lyrics = asset("lyrics.html").replace("/*HOME_URL*/", "/")
+    lyrics = asset("lyrics.html").replace("<!--SIDEBAR-->", sidebar("lyrics"))
     lyrics = lyrics.replace("/*WORDCLOUD*/", asset("wordcloud.js"))
     lyrics = lyrics.replace("/*LYRICS*/", asset("lyrics-stats.json").replace("<", r"\u003c"))
     publish(root / "lyrics.html", lyrics)

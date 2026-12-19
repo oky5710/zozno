@@ -135,6 +135,8 @@ class Pipeline(unittest.TestCase):
             self.assertIn('href="/lyrics"', page)
             self.assertNotIn('id="lyricScope"', page)
             lyrics = (root / "lyrics.html").read_text(encoding="utf-8")
+            self.assertIn('data-page="results" aria-current="page"', page)
+            self.assertIn('data-page="lyrics" aria-current="page"', lyrics)
             self.assertIn('id="lyricScope"', lyrics)
             self.assertNotIn("가수 조준호 공연", lyrics)
             self.assertNotIn("조 준호 가수", page)

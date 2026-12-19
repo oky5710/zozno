@@ -6,11 +6,16 @@ const keys = ["zozno.ig.v1", "zozno.yt.excluded.v1"];
 
 export default function Home() {
   const frame = useRef<HTMLIFrameElement>(null);
-  // Keep the results sandbox opaque. Only relay the dedicated filter preferences.
+  // Keep the results sandbox opaque. Accept only known preferences and a fixed navigation action.
   useEffect(() => {
     function save(event: MessageEvent) {
       const child = frame.current?.contentWindow;
-      if (!child || event.source !== child || !keys.includes(event.data?.key) ||
+      if (!child || event.source !== child) return;
+      if (event.data?.action === "openLyrics") {
+        window.location.assign("/lyrics");
+        return;
+      }
+      if (!keys.includes(event.data?.key) ||
           typeof event.data.value !== "string") return;
       const key = event.data.key;
       let status = "이 브라우저에 저장됨";

@@ -7,13 +7,10 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f6f9;color:#182137;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif}
-main,header div{width:min(1060px,92%);margin:auto}
-header{background:#14203a;color:white}
-header div{height:68px;display:flex;align-items:center;gap:12px}
-header b{font-size:21px;letter-spacing:2px}
-header i{color:#80e5c6;font:24px monospace}
+main{width:min(1060px,92%);margin:auto}
+
 a{color:inherit;text-decoration:none}
-header a{margin-left:auto;color:#a9f1de;font-weight:600;font-size:14px}
+
 h1{margin:34px 0 0;letter-spacing:-1px}
 p,small{color:#657085}
 p{margin:4px 0 24px}
@@ -29,13 +26,13 @@ th,td{padding:9px;border-bottom:1px solid #edf0f6}
 th{position:sticky;top:0;background:#f5f7fb}
 :is(th,td):nth-child(n+3){text-align:right}
 #lyricRanks button{overflow-wrap:anywhere}
-@media(max-width:760px){figure{padding:14px}.insights{grid-template-columns:1fr}.ranking{max-height:300px}select{width:100%}header div{gap:6px}header b{font-size:17px}}
+@media(max-width:760px){figure{padding:14px}.insights{grid-template-columns:1fr}.ranking{max-height:300px}select{width:100%}}
 #lyricRanks button{padding:3px 8px;border:0;color:#3049bc;background:#eff2ff}
 #lyricRanks button[aria-pressed=true]{background:#334fc4;color:white}
 #distribution{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #distribution a{border-radius:8px;background:#e3f5ef;color:#096653;padding:5px 9px;font-size:13px}
 </style>
-<header><div><i>▂▆▄█</i><b>ZOZNO</b> Analytics <a href="/*HOME_URL*/">언급량 분석 →</a></div></header>
+<!--SIDEBAR-->
 <main>
 <h1>가사 분석</h1>
 <p>조준호가 작사한 곡에서 자주 쓰는 단어와 그 단어가 등장하는 곡을 살펴보세요.</p>
@@ -64,7 +61,6 @@ th{position:sticky;top:0;background:#f5f7fb}
 </figure>
 </main>
 <script>
-if (location.protocol === "file:") document.querySelector("header a").href = "results.html";
 const $=s=>document.querySelector(s);
 function add(parent,tag,text=""){
   const el=document.createElement(tag);

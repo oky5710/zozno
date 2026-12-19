@@ -113,7 +113,7 @@ http://127.0.0.1:3000 에 접속한다. 이후에는 frontend에서 npm run dev�
 
 ## 키워드와 곡별 반응
 
-Next.js 화면을 새로고침하거나 프로젝트 루트에서 `uv run python main.py view`를 실행한다. 메인 화면 상단의 **가사 분석**을 누르면 별도 페이지 `/lyrics`가 열린다.
+Next.js 화면을 새로고침하거나 프로젝트 루트에서 `uv run python main.py view`를 실행한다. 왼쪽 메뉴(모바일에서는 상단)의 **가사 분석**을 누르면 별도 페이지 `/lyrics`가 열린다.
 
 ### 화면 갱신
 
