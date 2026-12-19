@@ -68,7 +68,6 @@ td a{text-decoration:underline;text-underline-offset:3px}
 .month .bar[aria-pressed=true] .stack{filter:brightness(.85)}
 .month .bar:focus-visible{outline:2px solid var(--zz-navy);outline-offset:-2px}
 #searchControls[hidden],#trend[hidden],#sort[hidden]{display:none}
-#seeDocs{background:var(--zz-navy);color:white;margin-top:15px}
 #clearPeriod{margin-top:15px;color:var(--zz-deep);background:var(--zz-blue-soft)}
 #units{gap:3px;background:var(--zz-soft);padding:3px;border-radius:10px}
 #units button{border:0;padding:6px 12px;font-size:14px}
@@ -150,7 +149,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 <small id="chartScope">표시 구간 합계</small>
 </div>
 <div id="plot"><div id="bars" role="list" aria-label="월별 고유 문서 수"></div></div>
-<small>막대를 눌러 기간을 선택한 뒤 고유 문서 보기에서 목록을 확인하세요. 🟠 공연 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
+<small>막대를 눌러 기간을 선택한 뒤 언급량 분석 메뉴에서 목록을 확인하세요. 🟠 공연 시작 시점(일별은 확정일만) · 숫자를 누르면 일시와 장소가 표시됩니다.</small>
 <details id="calendar">
 <summary>공연 일정</summary>
 <section><button id="allEvents">전체 기간</button><label><input type="checkbox" id="extras"> 방송·강연 등 기타 기록 포함</label></section>
@@ -159,7 +158,6 @@ td a{text-decoration:underline;text-underline-offset:3px}
 </details>
 </figure>
 <button hidden id="clearPeriod"></button>
-<button id="seeDocs">고유 문서 보기 →</button>
 <div id="overview">
 <figure id="analysis">
 <figcaption><h2>연관 키워드</h2><select id="metric" aria-label="키워드 순위 기준"><option value="count">출현 횟수순</option><option value="docs">문서 수순</option></select></figcaption>
@@ -193,13 +191,12 @@ td a{text-decoration:underline;text-underline-offset:3px}
 const events=/*EVENTS*/;
 const rows=/*ROWS*/;
 const $=s=>document.querySelector(s);
-$("#overview").hidden=$("#trend").hidden=$("#seeDocs").hidden=!isHome;
+$("#overview").hidden=$("#trend").hidden=!isHome;
 $("#songs").hidden=!isSongs;
 $("#igPanel").hidden=isHome;
 $("#searchControls").hidden=isHome;
 $("#documents").hidden=$("#sort").hidden=!isMentions;
 if(!isHome) $("#notice").before(Object.assign(document.createElement("h1"),{textContent:isSongs?"곡별 반응":"언급량 분석"}));
-$("#seeDocs").onclick=()=>$('.side [data-page="mentions"]').click();
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
 const size=20, fmt=n=>n.toLocaleString("ko-KR");
@@ -633,7 +630,6 @@ function render(keepChart=false){
   }
   if(!isMentions){
     insights(groups);
-    $("#seeDocs").textContent="고유 문서 "+fmt(groups.size)+"건 보기 →";
     return;
   }
   const duplicates=Array.from(groups.values()).flatMap(group=>group.slice(1));
