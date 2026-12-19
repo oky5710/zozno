@@ -254,7 +254,7 @@ if __name__ == "__main__":
         if not (root / "mentions.db").is_file():
             raise SystemExit("먼저 main.py init-db 또는 collect를 실행하세요.")
         try:
-            print("분석 화면 갱신", build(root, published, other_junho, matched, cfg))
+            build(root, published, other_junho, matched, cfg)
         except Exception:
             if args.mode != "init-db":
                 raise
