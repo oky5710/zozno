@@ -57,7 +57,8 @@ document.addEventListener("keydown",event=>{
 document.addEventListener("click",event=>{
   if(!menuToggle.contains(event.target)) setMenuOpen(false);
 });
-const view = new URLSearchParams(location.search).get("view");
+const view = location.protocol==="file:" || location.pathname==="/results"
+  ? new URLSearchParams(location.search).get("view") : location.pathname.slice(1);
 const isMentions = view==="mentions", isSongs = view==="songs";
 const isHome = !isMentions && !isSongs;
 if (!isHome && document.querySelector('[data-page="results"][aria-current]')) {
@@ -68,11 +69,10 @@ for (const link of document.querySelectorAll(".side a")) {
   if (location.protocol === "file:") link.href = ["mentions","songs"].includes(link.dataset.page) ? "results.html?view="+link.dataset.page : link.dataset.page + ".html";
   if (link.hasAttribute("aria-current")) {
     link.onclick = event => event.preventDefault();
-  } else if (window !== parent) {
+  } else if (["mentions","songs"].includes(link.dataset.page)) {
     link.onclick = event => {
-      event.preventDefault();
-      const action = {lyrics:"openLyrics",results:"openHome",mentions:"openMentions",songs:"openSongs"}[link.dataset.page];
-      parent.postMessage({action, filters:["openMentions","openSongs"].includes(action) ? currentFilters() : undefined}, "*");
+      if (typeof currentFilters==="function" && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+        saveFilters(link.dataset.page, currentFilters());
     };
   }
 }

@@ -28,6 +28,9 @@ time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #modes{margin-top:20px;gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
 details{margin-top:12px;font-size:13px;color:var(--zz-muted)}
 summary{color:var(--zz-navy);cursor:pointer;font-weight:600}
+main.home{display:flex;flex-direction:column;margin:0;gap:20px}
+main.home>*,main.home #analysis{margin:0}
+main.home #notice{padding-top:0}
 main.home #period{font-size:13px;gap:10px}
 main.home select,main.home #period :is(input,button){height:34px;padding:5px 9px;font-size:13px;border-radius:7px}
 main.home select{padding-right:32px}
@@ -238,6 +241,7 @@ $("#searchControls").hidden=isHome;
 $("#documents").hidden=$("#sort").hidden=!isMentions;
 if(isHome) $("main").classList.add("home");
 if(isHome) $(".dateActions").append($("#hint"));
+if(!isHome) document.title="ZOZNO Analytics · "+(isSongs?"곡별 반응":"언급량 분석");
 if(!isHome) $("main").prepend(Object.assign(document.createElement("h1"),{textContent:isSongs?"곡별 반응":"언급량 분석"}));
 const labels={all:"전체",blog:"블로그",news:"뉴스",webkr:"웹문서",instagram:"인스타그램"};
 let mode="unique", channel="all", page=0;
@@ -302,10 +306,6 @@ function applyIG(){
 }
 $("#apply").onclick=applyIG;
 function persistIG(value){
-  if(parent!==window){
-    parent.postMessage({key:storageKey,value},"*");
-    return;
-  }
   try{
     localStorage.setItem(storageKey,value);
     $("#status").textContent="이 브라우저에 저장됨";
@@ -322,15 +322,7 @@ function loadIG(value){
     editIG(parsed);
   }catch{editIG(defaults)}
 }
-if(parent===window){
-  try{loadIG(localStorage.getItem(storageKey))}catch{}
-}else{
-  window.addEventListener("message",event=>{
-    if(event.source!==parent || event.data?.key!==storageKey) return;
-    if(event.data.status) $("#status").textContent=event.data.status;
-    else if(!receivedFilters) {loadIG(event.data.value);render()}
-  });
-}
+try{loadIG(localStorage.getItem(storageKey))}catch{}
 let unit="month";
 const windows={month:[12,"12개월"],day:[14,"14일"],year:[10,"10년"]};
 const music=/*MUSIC*/;
@@ -374,21 +366,12 @@ function readExclusions(value){
     if(Array.isArray(ids)) hiddenVideos=new Set(ids);
   }catch{}
 }
-if(parent===window){
-  try{readExclusions(localStorage.getItem(ytKey))}catch{}
-}else{
-  window.addEventListener("message",event=>{
-    if(event.source!==parent||event.data?.key!==ytKey) return;
-    if(event.data.status) $("#ytStatus").textContent=event.data.status;
-    else if(isSongs) {readExclusions(event.data.value);drawSongs(songDocs)}
-  });
-}
+try{readExclusions(localStorage.getItem(ytKey))}catch{}
 function toggleVideo(id){
   if(hiddenVideos.has(id)) hiddenVideos.delete(id);
   else hiddenVideos.add(id);
   const value=JSON.stringify([...hiddenVideos]);
-  if(parent!==window) parent.postMessage({key:ytKey,value},"*");
-  else try{
+  try{
     localStorage.setItem(ytKey,value);
     $("#ytStatus").textContent="이 브라우저에 저장됨";
   }catch{$("#ytStatus").textContent="적용됨 · 저장 불가"}
@@ -498,7 +481,8 @@ function showSchedule(month){
     const row=add($("#schedule"),"tr");
     add(row,"td",date);
     const a=add(add(row,"td"),"a",title+" ↗");
-    a.href=url; a.target="_blank"; a.rel="noopener noreferrer";
+    if(/^https?:\/\//i.test(url)) a.href=url;
+    a.target="_blank"; a.rel="noopener noreferrer";
     add(row,"td",venue);
     const cell=add(row,"td");
     if(category) add(cell,"span",category).className="eventCategory";
@@ -754,21 +738,27 @@ $("#clearDates").onclick=()=>{clearDates();refresh()};
 $("#start").onchange=$("#end").onchange=$("#basis").onchange=refresh;
 $("#reset").onclick=()=>{unit="month";clearDates();$("#basis").value="date";mode="unique";channel="all";$("#term").value=$("#query").value="";$("#sort").value="new";refresh()};
 for(const [id,delta] of [["#prev",-1],["#next",1]]) $(id).onclick=()=>{page+=delta;render(true);$("#count").scrollIntoView()};
-let receivedFilters=false;
+function saveFilters(destination, filters){
+  try{sessionStorage.setItem("zozno.filters."+destination, JSON.stringify(filters))}catch{}
+}
+function takeFilters(){
+  try{
+    const key="zozno.filters."+view;
+    const value=sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    return JSON.parse(value);
+  }catch{return null}
+}
 function currentFilters(){
   return {channel,unit,listPeriod,active,term:$("#term").value,query:$("#query").value,
           start:$("#start").value,end:$("#end").value,basis:$("#basis").value};
 }
 function openChannel(key){
   const filters={...currentFilters(),channel:key,mode:"all"};
-  if(parent!==window){
-    parent.postMessage({action:"openMentions",filters},"*");
-    return;
-  }
+  saveFilters("mentions",filters);
   const target=new URL($('.side [data-page="mentions"]').href);
-  if(location.protocol!=="file:") target.pathname="/results";
-  target.search=new URLSearchParams({view:"mentions",channel:key,unit,start:filters.start,
-    end:filters.end,basis:filters.basis,period:listPeriod??""});
+  for(const [name,value] of Object.entries({channel:key,unit,start:filters.start,
+      end:filters.end,basis:filters.basis,period:listPeriod??""})) target.searchParams.set(name,value);
   location.assign(target);
 }
 const params=new URLSearchParams(location.search);
@@ -779,18 +769,15 @@ if(isMentions && Object.hasOwn(labels,params.get("channel"))){
   if(Object.hasOwn(windows,params.get("unit"))) unit=params.get("unit");
   if(/^-?\d{1,7}$/.test(params.get("period"))) listPeriod=Number(params.get("period"));
 }
-if(!isHome) window.addEventListener("message",event=>{
-  const filters=event.data?.filters;
-  if(event.source!==parent || !filters || receivedFilters) return;
-  receivedFilters=true;
+const filters=isHome?null:takeFilters();
+if(filters){
   for(const key of ["term","query","start","end","basis"]) $("#"+key).value=filters[key];
   channel=filters.channel;
   if(isMentions && filters.mode==="all") mode="all";
   unit=filters.unit;
   listPeriod=filters.listPeriod;
   editIG(filters.active);
-  render();
-});
+}
 render();
 </script>
 </html>
