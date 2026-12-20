@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import WordCloud, { type Term } from "./WordCloud";
 import { registerFilters, saveFilters, takeFilters, type Filters } from "../lib/filters";
-import type { DashboardData, IGSettings, IGRule, Row, View } from "../lib/types";
+import type { DashboardData, Row, View } from "../lib/types";
 
 const LABELS: Record<string, string> = { all: "전체", blog: "블로그", news: "뉴스", webkr: "웹문서", instagram: "인스타그램" };
 const channels = Object.keys(LABELS).filter(key => key !== "all");
@@ -11,7 +11,8 @@ const selectedChannels = (key: string) => key === "all" ? channels : [key];
 const WINDOWS: Record<string, [number, string]> = { month: [12, "12개월"], day: [14, "14일"], year: [10, "10년"] };
 const UNIT_LABEL: Record<string, string> = { month: "월별", day: "일별", year: "연도별" };
 const PAGE_SIZE = 20;
-import { compileIG, IG_KEY } from "../lib/instagram";
+import { useSearchRules } from "../lib/searchRules";
+import SearchEditor from "./SearchEditor";
 
 const fmt = (n: number) => n.toLocaleString("ko-KR");
 const isHttp = (url: string) => /^https?:\/\//i.test(url);
@@ -31,7 +32,7 @@ function periodLabel(index: number, unit: string) {
   return Math.floor(index / 12) + "." + String(index % 12 + 1).padStart(2, "0");
 }
 
-interface DraftRule { id: number; rule: IGRule }
+
 const rowQueries = (r: Row) => r.queries || [r.query];
 
 function highlight(text: string, word: string) {
@@ -54,7 +55,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   function toggleChannel(key: string, checked: boolean) {
     if (key === "all") setSelected(checked ? channels : []);
     else setSelected(prev => channels.filter(id => id === key ? checked : prev.includes(id)));
-    if (key === "instagram") setIgOpen(checked);
+
     setPage(0);
   }
   const [page, setPage] = useState(0);
@@ -73,36 +74,16 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   const [tipOpen, setTipOpen] = useState(false);
   const [hover, setHover] = useState<{ naver: number; ig: number; label: string } | null>(null);
 
-  const [active, setActive] = useState<IGSettings>(defaults);
-  const [draftJoin, setDraftJoin] = useState(defaults.join);
-  const [draftRules, setDraftRules] = useState<DraftRule[]>([]);
-  const [igStatus, setIgStatus] = useState("");
-  const [igOpen, setIgOpen] = useState(false);
-  const [focusId, setFocusId] = useState<number | null>(null);
-  const ruleId = useRef(0);
-
-
+  const search = useSearchRules(defaults);
   const countRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDetailsElement>(null);
   const scheduleBox = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
 
-  const editIG = (settings: IGSettings) => {
-    setActive(settings);
-    setDraftJoin(settings.join);
-    setDraftRules(settings.rules.map(rule => ({ id: ++ruleId.current, rule: [...rule] as IGRule })));
-  };
   const refresh = () => { setListPeriod(null); setPage(0); setWinEnd(null); setSchedMonth(null); };
 
   // 최초 1회: 저장된 설정·URL·이전 화면 필터 복원
   useEffect(() => {
-    editIG(defaults);
-    try {
-      const saved = localStorage.getItem(IG_KEY);
-      if (saved) {
-        try { const parsed = JSON.parse(saved); compileIG(parsed); editIG(parsed); } catch { editIG(defaults); }
-      }
-    } catch {}
     const params = new URLSearchParams(location.search);
     const ch = params.get("channel");
     if (isMentions && ch && Object.hasOwn(LABELS, ch)) {
@@ -123,12 +104,11 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
       if (isMentions && filters.mode === "all") setMode("all");
       setUnit(filters.unit);
       setListPeriod(filters.listPeriod);
-      editIG(filters.active);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filtersNow = (): Filters => ({ channel, unit, listPeriod, active, term, query, start, end, basis });
+  const filtersNow = (): Filters => ({ channel, unit, listPeriod, term, query, start, end, basis });
   const filtersRef = useRef(filtersNow);
   filtersRef.current = filtersNow;
   useEffect(() => {
@@ -148,10 +128,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   }, []);
 
   // ---------- 파생 데이터 ----------
-  const igTest = useMemo(() => compileIG(active), [active]);
-  const igRows = useMemo(() => rows.filter(r => r.source === "instagram"), [rows]);
-  const igMatched = useMemo(() => igRows.filter(igTest).length, [igRows, igTest]);
-
+  const eligible = useMemo(() => rows.filter(search.test), [rows, search.test]);
   const invalid = !!(start && end && start > end);
   const hint = invalid ? "종료일을 시작일과 같거나 이후로 설정하세요."
     : (start || end) ? "한국 시간 기준 · 시작일과 종료일 포함" + (basis === "date" ? " · 게시일 미상 제외" : "")
@@ -159,13 +136,12 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
 
   const matches = useMemo(() => {
     const t = term.trim().toLowerCase();
-    return rows.filter(r => {
-      if (r.source === "instagram" && !igTest(r)) return false;
+    return eligible.filter(r => {
       const day = ((r as any)[basis] as string).slice(0, 10);
       if ((start || end) && (!day || (start && day < start) || (end && day > end))) return false;
       return !t || (r.title + " " + r.summary).toLowerCase().includes(t);
     });
-  }, [rows, igTest, basis, start, end, term]);
+  }, [eligible, basis, start, end, term]);
 
   const filtered = useMemo(() => matches.filter(r => !query || rowQueries(r).includes(query)), [matches, query]);
   const inChannel = (r: Row) => selected.includes(r.source);
@@ -321,25 +297,6 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
     return { content, modes, results };
   }, [isMentions, groups, scope, mode, sort]);
 
-  // ---------- 인스타그램 조건 ----------
-  const dirty = () => setIgStatus("조건 적용을 눌러 반영하세요.");
-  const applyIG = (): IGSettings => {
-    const next = { join: draftJoin, rules: draftRules.map(d => d.rule) };
-    setActive(next);
-    setIgStatus("적용됨");
-    setQuery("");
-    refresh();
-    return next;
-  };
-  const persistIG = (value: string) => {
-    try { localStorage.setItem(IG_KEY, value); setIgStatus("이 브라우저에 저장됨"); }
-    catch { setIgStatus("적용됨 · 저장 불가"); }
-  };
-  const updateRule = (id: number, index: number, value: string) => {
-    setDraftRules(rules => rules.map(d => d.id === id ? { ...d, rule: d.rule.map((v, i) => i === index ? value : v) as IGRule } : d));
-    dirty();
-  };
-
   const openChannel = (key: string) => {
     const f = { ...filtersNow(), channel: key, mode: "all" };
     saveFilters("mentions", f);
@@ -390,48 +347,13 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
         )}
 
         {!isHome && (
-          <details id="igPanel" open={igOpen} onToggle={e => setIgOpen(e.currentTarget.open)}>
-            <summary>인스타그램 조건 편집　<span id="igCount">조건 일치 {igMatched} / 수집 {igRows.length}건</span></summary>
-            <p>캡션과 수집 태그에서 찾습니다. 단어는 쉼표로 구분하며 띄어쓰기와 대소문자는 무시합니다.</p>
-            <section>포함 조건끼리{" "}
-              <select id="join" aria-label="포함 조건 연결" value={draftJoin} onChange={e => { setDraftJoin(e.target.value); dirty(); }}>
-                <option value="OR">OR · 하나 이상</option><option value="AND">AND · 모두</option>
-              </select>
-              <small>제외 조건은 한 줄이라도 맞으면 제외합니다.</small>
-            </section>
-            <div id="rules">
-              {draftRules.map(({ id, rule }) => (
-                <section key={id}>
-                  <select aria-label="포함 또는 제외" value={rule[0]} onChange={e => updateRule(id, 0, e.target.value)}>
-                    <option value="include">포함</option><option value="exclude">제외</option>
-                  </select>
-                  <select aria-label="단어 연결" value={rule[1]} onChange={e => updateRule(id, 1, e.target.value)}>
-                    <option value="OR">OR · 하나 이상</option><option value="AND">AND · 모두</option>
-                  </select>
-                  <input placeholder="예: 공연, 라이브" aria-label="조건 단어" value={rule[2]} autoFocus={id === focusId}
-                    onChange={e => updateRule(id, 2, e.target.value)} />
-                  <button onClick={() => { setDraftRules(rs => rs.filter(d => d.id !== id)); dirty(); }}>삭제</button>
-                </section>
-              ))}
-            </div>
-            <section>
-              <button id="plus" onClick={() => {
-                const id = ++ruleId.current;
-                setFocusId(id);
-                setDraftRules(rs => [...rs, { id, rule: ["include", "OR", ""] }]);
-                dirty();
-              }}>＋ 조건 추가</button>
-              <button id="apply" onClick={applyIG}>조건 적용</button>
-              <button id="save" onClick={() => persistIG(JSON.stringify(applyIG()))}>적용 후 기본값 저장</button>
-              <button id="restore" onClick={() => {
-                editIG(defaults);
-                setActive(defaults); setIgStatus("적용됨"); setQuery(""); refresh();
-                persistIG(JSON.stringify(defaults));
-              }}>프로젝트 기본값 복원</button>
-              <small id="status" role="status">{igStatus}</small>
-            </section>
-            <small>인기·최신 게시물 표본 · 게시물 ID별 1건 · 새 태그 수집은 main.py instagram --tags 사용</small>
-          </details>
+          <SearchEditor active={search.active} defaults={search.defaults}
+            matched={eligible.length} total={rows.length}
+            apply={(next, persist, restore) => {
+              setQuery("");
+              refresh();
+              return search.apply(next, persist, restore);
+            }} />
         )}
 
         {!isHome && (

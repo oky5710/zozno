@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { Music, IGSettings, Row, VideoInfo } from "../lib/types";
-import { compileIG, IG_KEY } from "../lib/instagram";
+import { useSearchRules } from "../lib/searchRules";
 const YT_KEY = "zozno.yt.excluded.v1";
 
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -18,34 +18,26 @@ export default function Songs({
   music: Music;
   defaults: IGSettings;
 }) {
-  const [active, setActive] = useState(defaults);
+  const { test } = useSearchRules(defaults);
   const [hiddenVideos, setHiddenVideos] = useState<Set<string>>(new Set());
   const [expandedSong, setExpandedSong] = useState<string | null>(null);
   const [ytStatus, setYtStatus] = useState("");
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(IG_KEY) || "null");
-      if (saved) {
-        compileIG(saved);
-        setActive(saved);
-      }
-    } catch {}
-    try {
       const ids = JSON.parse(localStorage.getItem(YT_KEY) || "[]");
       if (Array.isArray(ids)) setHiddenVideos(new Set(ids));
     } catch {}
   }, []);
   const docs = useMemo(() => {
-    const test = compileIG(active);
     const unique = new Map<string, Row>();
     for (const row of rows) {
-      if (unique.has(row.key) || (row.source === "instagram" && !test(row)))
+      if (unique.has(row.key) || !test(row))
         continue;
       unique.set(row.key, row);
     }
     return [...unique.values()];
-  }, [active, rows]);
+  }, [test, rows]);
   const songs = useMemo(() => {
     const catalog: Record<string, VideoInfo> = { ...music.videos };
     for (const [name, id] of Object.entries(music.tracks)) {

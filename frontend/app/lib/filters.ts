@@ -1,10 +1,7 @@
-import type { IGSettings } from "./types";
-
 export interface Filters {
   channel: string;
   unit: string;
   listPeriod: number | null;
-  active: IGSettings;
   term: string;
   query: string;
   start: string;
