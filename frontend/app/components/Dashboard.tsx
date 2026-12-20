@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import WordCloud, { type Term } from "./WordCloud";
 import { registerFilters, saveFilters, takeFilters, type Filters } from "../lib/filters";
@@ -9,29 +9,10 @@ const LABELS: Record<string, string> = { all: "전체", blog: "블로그", news:
 const WINDOWS: Record<string, [number, string]> = { month: [12, "12개월"], day: [14, "14일"], year: [10, "10년"] };
 const UNIT_LABEL: Record<string, string> = { month: "월별", day: "일별", year: "연도별" };
 const PAGE_SIZE = 20;
-const IG_KEY = "zozno.ig.v1";
-const YT_KEY = "zozno.yt.excluded.v1";
+import { compileIG, IG_KEY } from "../lib/instagram";
 
 const fmt = (n: number) => n.toLocaleString("ko-KR");
 const isHttp = (url: string) => /^https?:\/\//i.test(url);
-const viewText = (n: number | null | undefined) => (n == null ? "미조회" : fmt(n) + "회");
-
-const compactIG = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-function compileIG({ rules, join }: IGSettings) {
-  const includes: ((t: string) => boolean)[] = [];
-  const excludes: ((t: string) => boolean)[] = [];
-  for (const [kind, op, value] of rules) {
-    const words = value.split(/[,，]/).map(compactIG).filter(Boolean);
-    if (!words.length) continue;
-    (kind === "exclude" ? excludes : includes).push(text =>
-      words[op === "AND" ? "every" : "some"](word => text.includes(word)));
-  }
-  return (row: Row) => {
-    const text = compactIG(row.summary + "|" + (row.queries ?? []).join("|"));
-    return !excludes.some(test => test(text)) &&
-      (!includes.length || includes[join === "AND" ? "every" : "some"](test => test(text)));
-  };
-}
 
 function periodIndex(date: string, unit: string): number | null {
   if (unit === "year") return Number(date.slice(0, 4));
@@ -51,9 +32,9 @@ function periodLabel(index: number, unit: string) {
 interface DraftRule { id: number; rule: IGRule }
 const rowQueries = (r: Row) => r.queries || [r.query];
 
-export default function Dashboard({ view, data }: { view: View; data: DashboardData }) {
-  const { rows, events, music, igDefaults: defaults } = data;
-  const isHome = view === "home", isSongs = view === "songs", isMentions = view === "mentions";
+export default function Dashboard({ view, data }: { view: View; data: Omit<DashboardData, "music"> }) {
+  const { rows, events, igDefaults: defaults } = data;
+  const isHome = view === "home", isMentions = view === "mentions";
   const router = useRouter();
 
   const [mode, setMode] = useState("unique");
@@ -82,9 +63,6 @@ export default function Dashboard({ view, data }: { view: View; data: DashboardD
   const [focusId, setFocusId] = useState<number | null>(null);
   const ruleId = useRef(0);
 
-  const [hiddenVideos, setHiddenVideos] = useState<Set<string>>(new Set());
-  const [expandedSong, setExpandedSong] = useState<string | null>(null);
-  const [ytStatus, setYtStatus] = useState("");
 
   const countRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDetailsElement>(null);
@@ -106,10 +84,6 @@ export default function Dashboard({ view, data }: { view: View; data: DashboardD
       if (saved) {
         try { const parsed = JSON.parse(saved); compileIG(parsed); editIG(parsed); } catch { editIG(defaults); }
       }
-    } catch {}
-    try {
-      const ids = JSON.parse(localStorage.getItem(YT_KEY) || "[]");
-      if (Array.isArray(ids)) setHiddenVideos(new Set(ids));
     } catch {}
     const params = new URLSearchParams(location.search);
     const ch = params.get("channel");
@@ -283,7 +257,7 @@ export default function Dashboard({ view, data }: { view: View; data: DashboardD
   }, [groups]);
 
   const top = useMemo<Term[]>(() => {
-    if (isSongs || isMentions) return [];
+    if (isMentions) return [];
     const terms = new Map<string, Term>();
     for (const doc of docs) {
       for (const [word, n] of Object.entries(doc.terms || {})) {
@@ -295,34 +269,7 @@ export default function Dashboard({ view, data }: { view: View; data: DashboardD
     }
     return [...terms.values()].sort((a, b) =>
       b[metric] - a[metric] || b.docs - a.docs || b.count - a.count || (a.word < b.word ? -1 : 1)).slice(0, 50);
-  }, [docs, metric, isSongs, isMentions]);
-
-  // ---------- 곡별 반응 ----------
-  const songs = useMemo(() => {
-    if (!isSongs) return [];
-    const catalog: Record<string, any> = { ...music.videos };
-    for (const [name, id] of Object.entries(music.tracks)) {
-      catalog[id] ??= { song: name, title: name, official: true, kind: "홈페이지 연결" };
-    }
-    return Object.keys(music.tracks).map(name => {
-      const videos = Object.entries(catalog).filter(([, info]) => info.song === name)
-        .map(([id, info]) => ({ id, ...info })).sort((a, b) => (music.views[b.id] ?? -1) - (music.views[a.id] ?? -1));
-      const included = videos.filter(v => !hiddenVideos.has(v.id) && music.views[v.id] != null);
-      const sum = (list: any[]) => list.length ? list.reduce((n, v) => n + music.views[v.id]!, 0) : null;
-      return {
-        name, videos, included, total: sum(included), official: sum(included.filter(v => v.official)),
-        other: sum(included.filter(v => !v.official)), hits: docs.filter(r => r.songs?.includes(name)),
-      };
-    }).sort((a, b) => (b.total ?? -1) - (a.total ?? -1) || b.hits.length - a.hits.length);
-  }, [isSongs, music, hiddenVideos, docs]);
-
-  const toggleVideo = (id: string) => {
-    const next = new Set(hiddenVideos);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    setHiddenVideos(next);
-    try { localStorage.setItem(YT_KEY, JSON.stringify([...next])); setYtStatus("이 브라우저에 저장됨"); }
-    catch { setYtStatus("적용됨 · 저장 불가"); }
-  };
+  }, [docs, metric, isMentions]);
 
   // ---------- 언급 목록 ----------
   const list = useMemo(() => {
@@ -382,7 +329,7 @@ export default function Dashboard({ view, data }: { view: View; data: DashboardD
     requestAnimationFrame(() => countRef.current?.scrollIntoView());
   };
 
-  const title = isSongs ? "곡별 반응" : "언급량 분석";
+  const title = "언급량 분석";
   const hintEl = <small id="hint" role="status" className={invalid ? "error" : undefined}>{hint}</small>;
   const pages = list ? Math.ceil(list.results.length / PAGE_SIZE) : 0;
 
@@ -599,82 +546,6 @@ export default function Dashboard({ view, data }: { view: View; data: DashboardD
               </div>
             </figure>
           </div>
-        )}
-
-        {isSongs && (
-          <figure id="songs">
-            <figcaption><h2>언급 문서와 유튜브 조회수</h2>
-              <a href="https://zozno.kr/music" target="_blank" rel="noopener noreferrer">공식 음악 목록 ↗</a></figcaption>
-            <div className="ytCriteria">
-              <b>유튜브 조회수 집계 기준</b>
-              <p>곡명과 조준호·ZOZNO·좋아서하는밴드를 조합해 검색합니다. 한글·영문 제목을 같은 곡으로 묶고, 동명이인 후보와 여러 곡이 함께 확인되는 검색 영상은 제외합니다.</p>
-              <p>공식 홈페이지 연결 영상과 @Zozno 채널은 공식으로, 나머지는 기타 채널로 구분합니다. 음원·뮤직비디오·라이브·직캠·커버 등 수집한 영상의 공개 누적 조회수를 영상 ID당 한 번만 더합니다.</p>
-            </div>
-            <small>곡명을 눌러 영상을 제외하거나 복원할 수 있습니다. 기간·채널 필터는 언급 문서에만 적용됩니다.</small>
-            <div className="songsTable"><table>
-              <thead><tr><th>곡명</th><th>언급 문서</th><th>공식</th><th>기타 채널</th><th>유튜브 합계</th><th>직전 대비 · 기록</th></tr></thead>
-              <tbody id="tracks">
-                {songs.map(song => {
-                  const { name, hits, included } = song;
-                  const history = (music.history || []).slice().reverse();
-                  const totalAt = (point: any) => included.reduce((n: number, v: any) => n + point.views[v.id], 0);
-                  const comparable = history[1] && included.every((v: any) => history[1].views[v.id] != null);
-                  const delta = comparable ? song.total - totalAt(history[1]) : null;
-                  return (
-                    <Fragment key={name}>
-                      <tr>
-                        <td><button aria-expanded={expandedSong === name}
-                          onClick={() => setExpandedSong(expandedSong === name ? null : name)}>{name + " · " + included.length + "개"}</button></td>
-                        <td>{hits.length ? (
-                          <details><summary>{fmt(hits.length)}건</summary>
-                            {hits.filter(d => isHttp(d.link)).map((d, i) => (
-                              <a key={i} href={d.link} target="_blank" rel="noopener noreferrer">{(d.date || "게시일 미상") + " · " + d.title + " ↗"}</a>
-                            ))}
-                          </details>) : "0건"}</td>
-                        <td>{song.official == null ? "—" : viewText(song.official)}</td>
-                        <td>{song.other == null ? "—" : viewText(song.other)}</td>
-                        <td><b>{song.total == null ? "—" : viewText(song.total)}</b></td>
-                        <td>{included.length && history.length ? (
-                          <details>
-                            <summary>{delta == null ? "기록" : (delta > 0 ? "+" : "") + fmt(delta) + "회"}</summary>
-                            {history.map(point => {
-                              const complete = included.every((v: any) => point.views[v.id] != null);
-                              return <div key={point.checked}>{point.checked + " · " + (complete ? viewText(totalAt(point)) : "비교 불가")}</div>;
-                            })}
-                          </details>) : "—"}</td>
-                      </tr>
-                      {expandedSong === name && (
-                        <tr><td colSpan={6} className="videoList">
-                          {song.videos.map((video: any) => {
-                            const excluded = hiddenVideos.has(video.id);
-                            const action = excluded ? "복원" : "제외";
-                            return (
-                              <section key={video.id}>
-                                <div>
-                                  <a href={"https://www.youtube.com/watch?v=" + encodeURIComponent(video.id)} target="_blank" rel="noopener noreferrer">{video.title + " ↗"}</a>
-                                  <small>{[video.official ? "공식" : "기타 채널", video.channel, video.kind, excluded ? "합계 제외" : ""].filter(Boolean).join(" · ")}</small>
-                                </div>
-                                <details>
-                                  <summary>{viewText(music.views[video.id])}</summary>
-                                  {[...(music.history || [])].reverse().filter(p => p.views[video.id] != null).map(p => (
-                                    <div key={p.checked}>{p.checked + " · " + viewText(p.views[video.id])}</div>
-                                  ))}
-                                </details>
-                                <button aria-label={video.title + " " + action} onClick={() => toggleVideo(video.id)}>{action}</button>
-                              </section>
-                            );
-                          })}
-                        </td></tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table></div>
-            <small id="ytStatus" role="status">{ytStatus}</small>{" "}
-            <small id="viewInfo">{(music.checked ? "조회 " + music.checked : "미수집") +
-              " · 증감은 현재 합산한 영상의 직전 기록과 비교합니다. — 표시는 합산할 조회수가 없는 경우입니다."}</small>
-          </figure>
         )}
 
         {isMentions && list && (

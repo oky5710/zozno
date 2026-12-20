@@ -64,7 +64,7 @@ export default function Sidebar() {
             <Link key={page} href={href} data-page={page} aria-current={current ? "page" : undefined}
               onClick={e => {
                 if (current) { e.preventDefault(); return; }
-                if ((page === "mentions" || page === "songs") && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                if (page === "mentions" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
                   const filters = currentFilters();
                   if (filters) saveFilters(page, filters);
                 }

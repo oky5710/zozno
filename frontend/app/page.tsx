@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "ZOZNO Analytics · 수집 결과" };
 
 export default async function Page() {
   const data = await loadDashboard();
-  return data ? <Dashboard view="home" data={data} /> : <Unavailable />;
+  return data ? <Dashboard view="home" data={{ rows: data.rows, events: data.events, igDefaults: data.igDefaults }} /> : <Unavailable />;
 }

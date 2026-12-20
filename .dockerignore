@@ -7,11 +7,6 @@ test_*.py
 !search.toml
 !songs.json
 !lyrics-stats.json
-!viewer.html
-!sidebar.html
-!theme.css
-!lyrics.html
-!wordcloud.js
 !docs/
 docs/*
 !docs/events.csv

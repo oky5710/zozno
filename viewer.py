@@ -1,8 +1,8 @@
+"""Publish JSON snapshots for the Next.js dashboard."""
 from filters import excluded_context
 from events import events
 from keywords import extract
 from songs import catalog, mentions
-"""Build a self-contained, offline snapshot of collected search results."""
 from dedup import clean, normalize, fingerprint
 import json
 import sqlite3
@@ -11,12 +11,6 @@ import webbrowser
 from contextlib import closing
 from pathlib import Path
 from storage import active_rows
-
-
-def sidebar(page):
-    marker = f'data-page="{page}"'
-    template = asset("sidebar.html").replace("/*THEME*/", asset("theme.css"))
-    return template.replace(marker, marker + ' aria-current="page"', 1)
 
 
 def dashboard_data(root, published, other_junho, matched, cfg):
@@ -52,18 +46,9 @@ def dashboard_data(root, published, other_junho, matched, cfg):
                 igDefaults=cfg.get("instagram", {"join": "OR", "rules": []}))
 
 
-def render(root, published, other_junho, matched, cfg, data=None):
-    data = data or dashboard_data(root, published, other_junho, matched, cfg)
-    template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
-    def dump(value):
-        return json.dumps(value, ensure_ascii=False).replace("<", r"\u003c")
-    template = template.replace("/*IG_DEFAULTS*/", dump(data["igDefaults"]))
-    template = template.replace("/*WORDCLOUD*/", asset("wordcloud.js")).replace("<!--SIDEBAR-->", sidebar("results"))
-    return template.replace("/*MUSIC*/", dump(data["music"])).replace("/*EVENTS*/", dump(data["events"])).replace("/*ROWS*/", dump(data["rows"]))
-
-
-def asset(name):
-    return Path(__file__).with_name(name).read_text(encoding="utf-8")
+def render(root, published, other_junho, matched, cfg):
+    data = dashboard_data(root, published, other_junho, matched, cfg)
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 def publish(target, content):
@@ -78,16 +63,11 @@ def publish(target, content):
 
 
 def build(root, published, other_junho, matched, cfg):
-    target = root / "results.html"
-    data = dashboard_data(root, published, other_junho, matched, cfg)
-    dashboard = render(root, published, other_junho, matched, cfg, data)
-    lyrics = asset("lyrics.html").replace("<!--SIDEBAR-->", sidebar("lyrics"))
-    lyrics = lyrics.replace("/*WORDCLOUD*/", asset("wordcloud.js"))
-    lyrics = lyrics.replace("/*LYRICS*/", asset("lyrics-stats.json").replace("<", r"\u003c"))
-    publish(root / "lyrics.html", lyrics)
-    # Next.js(TSX) 화면이 읽는 데이터
-    publish(root / "dashboard.json", json.dumps(data, ensure_ascii=False))
-    publish(root / "lyrics.json", asset("lyrics-stats.json"))
+    target = root / "dashboard.json"
+    dashboard = render(root, published, other_junho, matched, cfg)
+    lyrics = Path(__file__).with_name("lyrics-stats.json").read_text(encoding="utf-8")
+    json.loads(lyrics)  # Validate before replacing a working snapshot.
+    publish(root / "lyrics.json", lyrics)
     publish(target, dashboard)
     return target
 
@@ -95,6 +75,6 @@ def build(root, published, other_junho, matched, cfg):
 def show(root, published, other_junho, matched, cfg):
     if not (root / "mentions.db").is_file():
         raise SystemExit("수집 DB가 없습니다. 먼저 collect를 실행하세요.")
-    target = build(root, published, other_junho, matched, cfg).resolve()
-    print(target)
-    webbrowser.open(target.as_uri())
+    build(root, published, other_junho, matched, cfg)
+    print("로컬 화면을 열려면 frontend에서 npm run dev를 실행하세요.")
+    webbrowser.open("http://127.0.0.1:3000/")

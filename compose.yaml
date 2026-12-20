@@ -21,7 +21,7 @@ services:
       - ./data:/app/data
     command: ["/bin/sh", "-c", ".venv/bin/python main.py init-db && exec .venv/bin/python scheduler.py"]
     healthcheck:
-      test: ["CMD", "test", "-f", "/app/data/naver/mentions.db"]
+      test: ["CMD-SHELL", "test -s data/naver/mentions.db && test -s data/naver/dashboard.json && test -s data/naver/lyrics.json"]
       interval: 5s
       timeout: 3s
       retries: 12

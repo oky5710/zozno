@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ class Pipeline(unittest.TestCase):
     def test_failed_publish_keeps_previous_snapshot(self):
         import viewer
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "results.html"
+            target = Path(tmp) / "dashboard.json"
             viewer.publish(target, "previous")
             with patch.object(Path, "replace", side_effect=OSError), self.assertRaises(OSError):
                 viewer.publish(target, "new")
@@ -132,16 +133,12 @@ class Pipeline(unittest.TestCase):
                 ("news", "조준호 가수", dict(title="가수 조준호 공연", link="https://b.kr")),
             ])
             page = viewer.build(root, main.published, main.other_junho, main.matched, main.cfg).read_text()
-            self.assertIn('href="/lyrics"', page)
-            self.assertNotIn('id="lyricScope"', page)
-            lyrics = (root / "lyrics.html").read_text(encoding="utf-8")
-            self.assertIn('data-page="results" aria-current="page"', page)
-            self.assertEqual(page.count('aria-current="page"'), 1)
-            self.assertIn('href="/mentions"', page)
-            self.assertIn('href="/songs"', page)
-            self.assertIn('href="/songs"', lyrics)
-            self.assertIn('data-page="lyrics" aria-current="page"', lyrics)
-            self.assertIn('id="lyricScope"', lyrics)
+            data = json.loads(page)
+            self.assertEqual(set(data), {"rows", "igDefaults", "music", "events"})
+            self.assertEqual([r["title"] for r in data["rows"]], ["가수 조준호 공연"])
+            lyrics = (root / "lyrics.json").read_text(encoding="utf-8")
+            self.assertIn("counts", json.loads(lyrics)["스탠드업"])
+            self.assertFalse(list(root.glob("*.html")))
             self.assertNotIn("가수 조준호 공연", lyrics)
             self.assertNotIn("조 준호 가수", page)
             self.assertIn("조준호 가수", page)
@@ -234,7 +231,7 @@ class Pipeline(unittest.TestCase):
                 description="<b>복면</b> 가왕", link="https://example.org/1"))])
             page = viewer.render(root, main.published, main.other_junho, main.matched, main.cfg)
             # The Instagram rule editor also contains the exclusion term.
-            self.assertIn("const rows=[];", page)
+            self.assertEqual(json.loads(page)["rows"], [])
             self.assertEqual(main.prepare(root), [])
             with main.database(root) as db:
                 self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 1)
