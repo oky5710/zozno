@@ -23,7 +23,7 @@ export default function SearchEditor({active, defaults, apply, matched, total}: 
   }
   return <details id="igPanel">
     <summary>검색 조건 편집　<span id="igCount">조건 일치 {matched} / 수집 {total}건</span></summary>
-    <p>전체 조건과 해당 플랫폼 조건을 모두 만족하는 문서만 표시합니다. 제외 조건은 하나만 맞아도 제외합니다.</p>
+    <p>공통 조건은 네이버와 인스타그램에 함께 적용됩니다. 플랫폼별 추가 조건이 있으면 그 조건도 만족해야 합니다. 제외 조건은 하나만 맞아도 제외합니다.</p>
     <section>
       <label>적용 대상 <select aria-label="적용 대상" value={target} onChange={e => setTarget(e.target.value as Target)}>
         {Object.entries(targets).map(([key,label]) => <option key={key} value={key}>{label}</option>)}

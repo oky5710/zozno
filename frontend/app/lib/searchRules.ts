@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { IGSettings, Row } from "./types";
 
-export const targets = { all: "전체", naver: "네이버", instagram: "인스타그램" };
+export const targets = { all: "전체 · 공통", naver: "네이버 추가 조건", instagram: "인스타그램 추가 조건" };
 export type Target = keyof typeof targets;
 export type SearchRules = Record<Target, IGSettings>;
-const key = "zozno.search.v1";
+const key = "zozno.search.v2";
+const previousKey = "zozno.search.v1";
 const legacyKey = "zozno.ig.v1";
 
-export function projectRules(instagram: IGSettings): SearchRules {
-  return { all: { join: "OR", rules: [] }, naver: { join: "OR", rules: [] }, instagram };
+export function projectRules(common: IGSettings): SearchRules {
+  return { all: common, naver: { join: "OR", rules: [] }, instagram: { join: "OR", rules: [] } };
 }
 
 function valid(group: IGSettings) {
@@ -20,8 +21,14 @@ function valid(group: IGSettings) {
 function load(defaults: SearchRules) {
   for (const store of ["sessionStorage", "localStorage"] as const) {
     try {
-      const saved = JSON.parse(window[store].getItem(key) || "null");
-      if (saved && Object.keys(targets).every(t => valid(saved[t]))) return saved as SearchRules;
+      for (const version of [key, previousKey]) {
+        const saved = JSON.parse(window[store].getItem(version) || "null");
+        if (!saved || !Object.keys(targets).every(t => valid(saved[t]))) continue;
+        // Preserve deliberately scoped filters when migrating older settings.
+        if (version === previousKey && !saved.all.rules.length && !saved.naver.rules.length)
+          return projectRules(saved.instagram);
+        return saved as SearchRules;
+      }
     } catch {}
   }
   try {
@@ -77,6 +84,8 @@ export function useSearchRules(instagram: IGSettings) {
     try {
       if (persist) {
         sessionStorage.removeItem(key);
+        sessionStorage.removeItem(previousKey);
+        localStorage.removeItem(previousKey);
         if (restore) {
           localStorage.removeItem(legacyKey);
           localStorage.removeItem(key);
