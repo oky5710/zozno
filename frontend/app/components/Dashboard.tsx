@@ -34,6 +34,12 @@ function periodLabel(index: number, unit: string) {
 interface DraftRule { id: number; rule: IGRule }
 const rowQueries = (r: Row) => r.queries || [r.query];
 
+function highlight(text: string, word: string) {
+  if (!word) return text;
+  const parts = text.split(new RegExp("(" + word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"));
+  return parts.map((part, i) => i % 2 ? <mark key={i}>{part}</mark> : part);
+}
+
 export default function Dashboard({ view, data }: { view: View; data: Omit<DashboardData, "music"> }) {
   const { rows, events, igDefaults: defaults } = data;
   const isHome = view === "home", isMentions = view === "mentions";
@@ -267,6 +273,17 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
     }
     return list;
   }, [groups]);
+
+  const [keyword, setKeyword] = useState("");
+  const sources = useRef<HTMLDialogElement>(null);
+  const keywordDocs = useMemo(() => keyword
+    ? docs.filter(row => (row.terms?.[keyword] ?? 0) > 0)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.collected.localeCompare(a.collected))
+    : [], [docs, keyword]);
+  function showSources(word: string) {
+    setKeyword(word);
+    sources.current?.showModal();
+  }
 
   const top = useMemo<Term[]>(() => {
     if (isMentions) return [];
@@ -541,19 +558,40 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
                   <option value="count">출현 횟수순</option><option value="docs">문서 수순</option>
                 </select>
               </figcaption>
-              <small id="sample">관련성 필터 통과 {fmt(docs.length)}건 / 고유 문서 {fmt(groups.size)}건 · 제목과 요약 기준 상위 {top.length}개</small>
+              <small id="sample">관련성 필터 통과 {fmt(docs.length)}건 / 고유 문서 {fmt(groups.size)}건 · 제목과 요약 기준 상위 {top.length}개 · 키워드를 누르면 집계 문서를 볼 수 있어요.</small>
               <div className="insights">
-                <WordCloud top={top} metric={metric} id="cloud" label="상위 키워드 워드클라우드"
+                <WordCloud top={top} metric={metric} id="cloud" onWord={showSources} label="상위 키워드 워드클라우드"
                   empty="분석할 키워드가 없습니다. 기간이나 검색 조건을 바꿔 보세요." />
                 <div className="ranking"><table>
                   <thead><tr><th>순위</th><th>키워드</th><th>횟수</th><th>문서</th></tr></thead>
                   <tbody id="words">
                     {top.map(({ word, count, docs: d }, i) => (
-                      <tr key={word}><td>{i + 1}</td><td>{word}</td><td>{fmt(count)}</td><td>{fmt(d)}</td></tr>
+                      <tr key={word}><td>{i + 1}</td><td><button aria-haspopup="dialog" onClick={() => showSources(word)}>{word}</button></td><td>{fmt(count)}</td><td>{fmt(d)}</td></tr>
                     ))}
                   </tbody>
                 </table></div>
               </div>
+              <dialog id="keywordSources" ref={sources} aria-labelledby="sourceTitle" onClose={() => setKeyword("")}>
+                <header>
+                  <h2 id="sourceTitle">{keyword} · 고유 문서 {fmt(keywordDocs.length)}건</h2>
+                  <button onClick={() => sources.current?.close()}>닫기</button>
+                </header>
+                <div className="sourceList" key={keyword}>
+                  {keywordDocs.map(row => (
+                    <article key={row.key}>
+                      <div className="meta">
+                        <b className={row.source}>{LABELS[row.source]}</b>
+                        <span>{fmt(row.terms![keyword])}회</span>
+                        <time>{row.date || "게시일 미상"}</time>
+                      </div>
+                      <h3>{isHttp(row.link)
+                        ? <a href={row.link} target="_blank" rel="noopener noreferrer">{highlight(row.title || "원문 보기", keyword)} ↗</a>
+                        : highlight(row.title || "제목 없음", keyword)}</h3>
+                      <p>{highlight(row.summary, keyword)}</p>
+                    </article>
+                  ))}
+                </div>
+              </dialog>
             </figure>
           </div>
         )}
