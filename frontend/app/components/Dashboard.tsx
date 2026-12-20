@@ -327,6 +327,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
     setPage(current => Math.min(current, Math.max(0, pages - 1)));
   }, [pages]);
 
+  if (!search.ready) return <p role="status">{search.error || "분석 설정 불러오는 중…"}</p>;
   return (
     <div className="dash">
       <main className={isHome ? "home" : undefined}>
@@ -354,7 +355,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
         )}
 
         {!isHome && (
-          <SearchEditor active={search.active} defaults={search.defaults}
+          <SearchEditor search={search} active={search.active} defaults={search.defaults}
             matched={eligible.length} total={rows.length}
             apply={(next, persist, restore) => {
               setQuery("");
@@ -548,8 +549,8 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
               </section>
             </div>
             <div id="count" aria-live="polite" ref={countRef}>{(mode === "hidden" ? "직접 제외한 문서 전체 · 필터 무관" : channelLabel) + " · " + fmt(list.results.length) + "건"}</div>
-            <small>같은 주소의 문서는 함께 제외됩니다. 이 브라우저에 저장되며 제외 문서 탭에서 복원할 수 있어요.</small>
-            {search.storageError && <p role="alert">제외 목록에 접근할 수 없어요. 브라우저 저장소 설정을 확인하세요.</p>}
+            <small>관리자가 제외한 문서는 모든 사용자에게 적용됩니다. 같은 주소의 문서는 함께 제외되며 제외 문서 탭에서 복원할 수 있어요.</small>
+            {search.error && <p role="alert">{search.error}</p>}
             <div id="list">
               {!list.results.length && <article>{mode === "hidden" ? "직접 제외한 문서가 없습니다." : rows.length ? "일치하는 결과가 없습니다. 검색 조건을 변경해 보세요." : "저장된 결과가 없습니다. 수집 후 view를 다시 실행하세요."}</article>}
               {list.results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((r, idx) => {
@@ -560,9 +561,9 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
                     <div className="meta">
                       <b className={r.source}>{LABELS[r.source]}</b>
                       <span>{r.query}</span>
-                      <button className="documentAction" onClick={() => search.toggleDocument(r.key)}>
+                      {search.admin && <button disabled={search.busy} className="documentAction" onClick={() => search.toggleDocument(r.key)}>
                         {mode === "hidden" ? "복원" : "분석 제외"}
-                      </button>
+                      </button>}
                       {r.source === "instagram" && <span>{"좋아요 " + (r.likes ?? "—") + " · 댓글 " + (r.comments ?? "—")}</span>}
                       <time>{"게시일 " + (r.date || "미상") + " · 수집 " + r.collected}</time>
                     </div>

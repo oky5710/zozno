@@ -18,7 +18,7 @@ export default function Songs({
   music: Music;
   defaults: IGSettings;
 }) {
-  const { test } = useSearchRules(defaults);
+  const { test, ready, error } = useSearchRules(defaults);
   const [hiddenVideos, setHiddenVideos] = useState<Set<string>>(new Set());
   const [expandedSong, setExpandedSong] = useState<string | null>(null);
   const [ytStatus, setYtStatus] = useState("");
@@ -90,6 +90,7 @@ export default function Songs({
     }
   };
 
+  if (!ready) return <p role="status">{error || "분석 설정 불러오는 중…"}</p>;
   return (
     <figure id="songs">
       <figcaption>

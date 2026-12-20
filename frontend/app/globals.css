@@ -225,7 +225,10 @@ main.songsPage #songs{margin:0}
 @media(max-width:760px){.insights{grid-template-columns:1fr}.ranking{max-height:220px}#songs,#analysis{padding:12px}}
 #igPanel{background:white;padding:16px;border:1px solid var(--zz-line);border-radius:12px;margin-bottom:16px;font-size:14px}
 #igPanel section,#igPanel p{margin:10px 0}
-#igPanel input{flex:1;min-width:145px}
+#igPanel input{flex:1;min-width:0}
+#igPanel #rules input{min-width:145px}
+#igPanel form{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+#igPanel label{max-width:100%}
 .meta b.instagram{--platform:var(--instagram)}
 
 

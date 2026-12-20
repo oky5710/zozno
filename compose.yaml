@@ -27,11 +27,17 @@ services:
       retries: 12
   web:
     pull_policy: never
+    environment:
+      TZ: Asia/Seoul
+      HOME: /tmp
+      ZOZNO_ADMIN_PASSWORD: ${ZOZNO_ADMIN_PASSWORD:-}
+      ZOZNO_SETTINGS_DIR: /app/data/settings
     <<: *app
     depends_on:
       collector:
         condition: service_healthy
     volumes:
       - ./data/naver:/app/data/naver:ro
+      - ./data/settings:/app/data/settings
     ports:
       - "127.0.0.1:${ZOZNO_PORT:-3000}:3000"
