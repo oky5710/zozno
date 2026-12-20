@@ -288,14 +288,19 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
       content.get(row.hash)!.push(row);
     }
     const candidates = Array.from(content.values()).filter(g => g.length > 1).flat();
+    const hidden = new Map<string, Row>();
+    for (const row of rows) {
+      if (search.hidden.has(row.key) && !hidden.has(row.key)) hidden.set(row.key, row);
+    }
     const modes: Record<string, [string, Row[]]> = {
       unique: ["고유 문서", unique], all: ["전체 수집", scope],
+      hidden: ["제외 문서", [...hidden.values()]],
       duplicates: ["URL 중복", duplicates], candidates: ["내용 중복 후보", candidates],
     };
     const results = [...modes[mode][1]];
     results.sort((a, b) => (sort === "date" && b.date.localeCompare(a.date)) || b.collected.localeCompare(a.collected));
     return { content, modes, results };
-  }, [isMentions, groups, scope, mode, sort]);
+  }, [isMentions, groups, scope, mode, sort, rows, search.hidden]);
 
   const openChannel = (key: string) => {
     const f = { ...filtersNow(), channel: key, mode: "all" };
@@ -318,6 +323,9 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   const title = "언급량 분석";
   const hintEl = <small id="hint" role="status" className={invalid ? "error" : undefined}>{hint}</small>;
   const pages = list ? Math.ceil(list.results.length / PAGE_SIZE) : 0;
+  useEffect(() => {
+    setPage(current => Math.min(current, Math.max(0, pages - 1)));
+  }, [pages]);
 
   return (
     <div className="dash">
@@ -539,17 +547,22 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
                 ))}
               </section>
             </div>
-            <div id="count" aria-live="polite" ref={countRef}>{channelLabel + " · " + fmt(list.results.length) + "건"}</div>
+            <div id="count" aria-live="polite" ref={countRef}>{(mode === "hidden" ? "직접 제외한 문서 전체 · 필터 무관" : channelLabel) + " · " + fmt(list.results.length) + "건"}</div>
+            <small>같은 주소의 문서는 함께 제외됩니다. 이 브라우저에 저장되며 제외 문서 탭에서 복원할 수 있어요.</small>
+            {search.storageError && <p role="alert">제외 목록에 접근할 수 없어요. 브라우저 저장소 설정을 확인하세요.</p>}
             <div id="list">
-              {!list.results.length && <article>{rows.length ? "일치하는 결과가 없습니다. 검색 조건을 변경해 보세요." : "저장된 결과가 없습니다. 수집 후 view를 다시 실행하세요."}</article>}
+              {!list.results.length && <article>{mode === "hidden" ? "직접 제외한 문서가 없습니다." : rows.length ? "일치하는 결과가 없습니다. 검색 조건을 변경해 보세요." : "저장된 결과가 없습니다. 수집 후 view를 다시 실행하세요."}</article>}
               {list.results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((r, idx) => {
                 const group = groups.get(r.key) || [r];
-                const similar = list.content.get(group[0].hash) || [];
+                const similar = mode === "hidden" ? [] : list.content.get(group[0].hash) || [];
                 return (
                   <article key={r.key + "|" + r.query + "|" + r.collected + "|" + idx}>
                     <div className="meta">
                       <b className={r.source}>{LABELS[r.source]}</b>
                       <span>{r.query}</span>
+                      <button className="documentAction" onClick={() => search.toggleDocument(r.key)}>
+                        {mode === "hidden" ? "복원" : "분석 제외"}
+                      </button>
                       {r.source === "instagram" && <span>{"좋아요 " + (r.likes ?? "—") + " · 댓글 " + (r.comments ?? "—")}</span>}
                       <time>{"게시일 " + (r.date || "미상") + " · 수집 " + r.collected}</time>
                     </div>

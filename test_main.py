@@ -238,7 +238,7 @@ class Pipeline(unittest.TestCase):
 
     def test_judo_and_junhyun(self):
         import viewer
-        for term in ("조준현", "조 준현과", "유도", "유도선수", "전 유도 국가대표", "남자유도 경기"):
+        for term in ("조준현", "조 준현과", "유도", "유도선수", "전 유도 국가대표", "남자유도 경기", "신랑 수업2", "유도 쌍둥이", "조둥이"):
             self.assertFalse(main.matched("ZOZNO 가수 조준호 " + term), term)
         self.assertTrue(main.matched("가수 조준호 관객의 호응을 유도했다"))
         self.assertTrue(main.matched("조준호 가수의 여유도 돋보였다"))
@@ -251,6 +251,21 @@ class Pipeline(unittest.TestCase):
             self.assertNotIn("https://a.kr/1",page)
             self.assertIn("https://a.kr/2",page)
             self.assertEqual(main.prepare(root), [(None,"ZOZNO 공연")])
+
+    def test_excluded_blog_urls(self):
+        import viewer
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            main.save_raw(root, [("blog", "zozno", dict(title="ZOZNO", description="공연",
+                link="https://m.blog.naver.com/" + path)) for path in
+                ("sakray/224504591206", "snmpv3/224495164175?from=search", "sakray/123")])
+            page = viewer.render(root, main.published, main.other_junho, main.matched, main.cfg)
+            self.assertNotIn("224504591206", page)
+            self.assertNotIn("224495164175", page)
+            self.assertIn("sakray/123", page)
+            self.assertEqual(len(main.prepare(root)), 1)
+            with main.database(root) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM raw").fetchone()[0], 3)
 
     def test_lyric_stats(self):
         from lyrics import CATALOG, TRACKS, OUTPUT, count_words

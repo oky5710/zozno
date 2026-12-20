@@ -161,13 +161,15 @@ def prepare(root):
         raise SystemExit("저장된 데이터가 없습니다. 먼저 collect를 실행하세요.")
     with database(root) as db, db:
         db.execute("DELETE FROM documents")
+        excluded_urls = {normalize(url) for url in cfg.get("exclude_urls", [])}
         for raw_id, source, _, _, payload in active_rows(db, newest_first=True):
             item = json.loads(payload)
             title, summary = clean(item.get("title")), clean(item.get("description"))
             body = f"{title} {summary}".strip()
-            if matched(body) and item.get("link"):
+            key = normalize(item.get("link") or "")
+            if key and key not in excluded_urls and matched(body):
                 db.execute("INSERT OR IGNORE INTO documents VALUES(?,?,?,?,?,?)",
-                           (normalize(item["link"]),source,published(item),body,fingerprint(title, summary),raw_id))
+                           (key,source,published(item),body,fingerprint(title, summary),raw_id))
         return db.execute("SELECT published,body FROM documents").fetchall()
 
 

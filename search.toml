@@ -1,8 +1,9 @@
+exclude_urls = ["https://blog.naver.com/sakray/224504591206", "https://blog.naver.com/snmpv3/224495164175", "https://m.entertain.naver.com/home/article/445/0000495988"]
 name = "조준호"
 aliases = ["zozno"]
 contexts = ["가수", "좋아서하는밴드", "싱어송라이터"]
 extra_queries = ["좋아서 하는 밴드 조준호"]
-exclude = ["유도선수", "유도해설", "유도국가대표", "전유도"]
+exclude = ["유도선수", "유도해설", "유도국가대표", "전유도", "신랑수업", "유도쌍둥이", "조둥이"]
 stop = ["유도", "조준현", "조준호","zozno","가수","싱어송라이터"]
 dictionary = ["좋아서하는밴드", "싱어송라이터", "소파여행자", "우쿨렐레", "귤꽃", "오로라체이서", "자정가", "오마가리", "기차소리", "스탠드업", "말라위호수의아침"]
 exclude_together = [["조준현"], ["복면가왕", "조준호"]]
@@ -16,6 +17,6 @@ rules = [
   ["include", "AND", "조준호, 좋아밴"],
   ["include", "AND", "조준호, 가수"],
   ["include", "AND", "조준호, 싱어송라이터"],
-  ["exclude", "OR", "조준현, 유도, 2PM, 투피엠"],
+  ["exclude", "OR", "조준현, 유도, 2PM, 투피엠, 신랑수업, 유도 쌍둥이, 조둥이"],
   ["exclude", "AND", "복면가왕, 조준호"]
 ]

@@ -16,6 +16,7 @@ from storage import active_rows
 def dashboard_data(root, published, other_junho, matched, cfg):
     uri = (root / "mentions.db").resolve().as_uri() + "?mode=ro"
     rows = []
+    excluded_urls = {normalize(url) for url in cfg.get("exclude_urls", [])}
     with closing(sqlite3.connect(uri, uri=True)) as db:
         for raw_id, source, query, collected, payload in active_rows(db, newest_first=True):
             item = json.loads(payload)
@@ -24,6 +25,8 @@ def dashboard_data(root, published, other_junho, matched, cfg):
             if excluded_context(title + " " + summary, cfg) or other_junho(title + " " + summary):
                 continue
             key = normalize(item.get("link") or "") or f"missing:{raw_id}"
+            if key in excluded_urls:
+                continue
             rows.append(dict(key=key, hash=fingerprint(title, summary),
                              source=source, query=query, collected=collected[:16].replace("T", " "),
                              title=title, summary=summary,

@@ -65,14 +65,39 @@ export function compileSearch(settings: SearchRules) {
   };
 }
 
+const hiddenKey = "zozno.hiddenDocuments.v1";
+
+function readHidden(): Set<string> {
+  const ids = JSON.parse(localStorage.getItem(hiddenKey) ?? "[]");
+  if (!Array.isArray(ids) || !ids.every(id => typeof id === "string"))
+    throw new Error("Invalid document list");
+  return new Set(ids);
+}
+
 export function useSearchRules(instagram: IGSettings) {
   const defaults = useMemo(() => projectRules(instagram), [instagram]);
+  const [hidden, setHidden] = useState(() => new Set<string>());
+  const [storageError, setStorageError] = useState(false);
+  function toggleDocument(id: string) {
+    try {
+      const next = readHidden();
+      if (hidden.has(id)) next.delete(id);
+      else next.add(id);
+      localStorage.setItem(hiddenKey, JSON.stringify([...next]));
+      setHidden(next);
+      setStorageError(false);
+    } catch { setStorageError(true); }
+  }
   const [active, setActive] = useState(defaults);
   useEffect(() => {
-    const sync = () => setActive(load(defaults));
+    const sync = () => {
+      setActive(load(defaults));
+      try { setHidden(readHidden()); setStorageError(false); }
+      catch { setStorageError(true); }
+    };
     sync();
     window.addEventListener("pageshow", sync);
-    const storage = (e: StorageEvent) => { if (e.key === key) sync(); };
+    const storage = (e: StorageEvent) => { if (!e.key || e.key === key || e.key === hiddenKey) sync(); };
     window.addEventListener("storage", storage);
     return () => {
       window.removeEventListener("pageshow", sync);
@@ -96,6 +121,9 @@ export function useSearchRules(instagram: IGSettings) {
       return "이 탭에 적용됨";
     } catch { return "현재 화면에만 적용됨 · 저장 불가"; }
   }
-  const test = useMemo(() => compileSearch(active), [active]);
-  return { active, defaults, apply, test };
+  const test = useMemo(() => {
+    const matches = compileSearch(active);
+    return (row: Row) => !hidden.has(row.key) && matches(row);
+  }, [active, hidden]);
+  return { active, defaults, apply, test, hidden, toggleDocument, storageError };
 }

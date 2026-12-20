@@ -50,7 +50,7 @@
   select { padding-right: 32px; cursor: pointer; }
 
   :is(#clearDates, #allEvents, .chartActions button, #igPanel button,
-      #reset, #modes button, #prev, #next, #tracks button,
+      #list .documentAction, #reset, #modes button, #prev, #next, #tracks button,
       #lyricRanks button, #keywordSources header button) {
     box-sizing: border-box;
     min-height: 34px;
