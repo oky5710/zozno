@@ -32,6 +32,48 @@
     background-position: right 12px center;
   }
 }
+/* 공통 검색 필드와 동작 버튼 */
+:is(.dash, .lyr) {
+  select, input:not([type=checkbox]) {
+    box-sizing: border-box;
+    height: 34px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 9px;
+    border: 1px solid var(--zz-line);
+    border-radius: 7px;
+    background-color: white;
+    color: var(--zz-ink);
+    font: inherit;
+    font-size: 13px;
+  }
+  select { padding-right: 32px; cursor: pointer; }
+
+  :is(#clearDates, #allEvents, .chartActions button, #igPanel button,
+      #reset, #modes button, #prev, #next, #tracks button,
+      #lyricRanks button, #keywordSources header button) {
+    box-sizing: border-box;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 5px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    background: #e5e7eb;
+    color: #374151;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:disabled { cursor: default; }
+    &:enabled:hover { background: #d1d5db; }
+    &:is([aria-pressed=true], [aria-expanded=true]) {
+      background: var(--zz-navy);
+      border-color: var(--zz-navy);
+      color: white;
+    }
+  }
+}
+
 
 /* ===== 공통 ===== */
 *{box-sizing:border-box}body{margin:0;background:var(--zz-paper);color:var(--zz-ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif}
@@ -69,7 +111,7 @@ section,nav,footer,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap
 small,.meta,footer{color:var(--zz-muted);font-size:13px}
 #notice{display:block;padding:24px 0}
 h1{margin:36px 0 4px;letter-spacing:-1px}nav{margin:24px 0}
-button,select,input{background:white;border:1px solid var(--zz-line);border-radius:9px;color:inherit;padding:11px;font:inherit;min-width:0}
+button{background:white;border:1px solid var(--zz-line);border-radius:9px;color:inherit;padding:11px;font:inherit;min-width:0}
 button,select{cursor:pointer}button:hover{border-color:var(--zz-deep)}button:disabled{opacity:.5;cursor:default}
 nav button{flex:1;text-align:left;padding:15px 20px;color:var(--zz-muted);white-space:nowrap}
 strong{display:block;font-size:26px;color:var(--zz-navy);font-variant-numeric:tabular-nums}
@@ -87,15 +129,13 @@ time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 .channelChecks{gap:6px 14px;font-size:13px;color:var(--zz-navy)}
 .channelChecks label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;min-height:32px}
 .channelChecks input{margin:0;padding:0;width:15px;height:15px;cursor:pointer}
-#modes{gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
+#modes{gap:7px}
 details{margin-top:12px;font-size:13px;color:var(--zz-muted)}
 summary{color:var(--zz-navy);cursor:pointer;font-weight:600}
 main.home{display:flex;flex-direction:column;margin:0;padding:clamp(12px,3vw,28px);gap:20px}
 main.home>*,main.home #analysis{margin:0}
 main.home #notice{padding:0}
-main.home #period{font-size:13px;gap:10px}
-main.home select,main.home #period :is(input,button){height:34px;padding:5px 9px;font-size:13px;border-radius:7px}
-main.home select{padding-right:32px}
+#period{font-size:13px;gap:10px}
 main.home .dateActions{display:flex;align-items:center;gap:10px}
 main.home #hint{margin:0}
 main.home #clearDates{flex:none}
@@ -105,7 +145,6 @@ main.home #clearDates{flex:none}
 figure{background:white;margin:22px 0 0;border:1px solid var(--zz-line);border-radius:14px;padding:20px}
 figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
 figcaption h2{margin:0;font-size:19px}
-figcaption button{padding:3px 12px;font-size:18px}
 #range{font-size:13px;font-weight:600}
 #plot{overflow-x:auto;margin-top:18px}
 #bars{display:flex;align-items:stretch;height:224px;min-width:100%;width:max-content;background:linear-gradient(to top,var(--zz-soft) 1px,transparent 1px) 0 0/100% 48px;padding-bottom:32px}
@@ -149,13 +188,7 @@ td a{text-decoration:underline;text-underline-offset:3px}
 .month .bar:focus-visible{outline:2px solid var(--zz-navy);outline-offset:-2px}
 #searchControls[hidden],#trend[hidden],#sort[hidden]{display:none}
 #units{gap:4px}
-main.home :is(#clearDates,#allEvents,.chartActions button){
-  min-height:34px;padding:5px 10px;font-size:13px;border-radius:7px;
-  background:#e5e7eb;border-color:#d1d5db;color:#374151
-}
 main.home .chartActions :is(#older,#newer){width:34px;padding:0;font-size:18px;line-height:1}
-main.home :is(#clearDates,#allEvents,.chartActions button):enabled:hover{background:#d1d5db}
-main.home #units button[aria-pressed=true]{background:var(--zz-navy);border-color:var(--zz-navy);color:white}
 .insights{display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,27%,320px);align-items:center;gap:18px;margin-top:18px}
 #cloud{width:100%;height:auto}
 #noTerms{padding:30px}
@@ -184,8 +217,6 @@ main.songsPage #songs{margin:0}
 .ytCriteria{margin:12px 0;padding:12px 16px;background:var(--zz-paper);border-radius:10px;font-size:13px}
 .ytCriteria p{margin-top:4px}
 #songs table{min-width:720px}
-#tracks button{padding:5px 9px;font-size:13px;color:var(--zz-navy)}
-#tracks button[aria-expanded=true]{background:var(--zz-blue-soft)}
 #tracks td.videoList{background:var(--zz-paper);text-align:left;padding:8px 16px;font-weight:400}
 .videoList section{padding:8px 0}
 .videoList section+section{border-top:1px solid var(--zz-line)}
@@ -196,7 +227,6 @@ main.songsPage #songs{margin:0}
 #igPanel{background:white;padding:16px;border:1px solid var(--zz-line);border-radius:12px;margin-bottom:16px;font-size:14px}
 #igPanel section,#igPanel p{margin:10px 0}
 #igPanel input{flex:1;min-width:145px}
-#apply{background:var(--zz-navy);color:white}
 .meta b.instagram{--platform:var(--instagram)}
 
 
@@ -211,7 +241,6 @@ p,small{color:var(--zz-muted)}
 p{margin:4px 0 24px}
 figure{margin:0 0 40px;background:white;border:1px solid var(--zz-line);border-radius:16px;padding:24px}
 section{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-select,button{border:1px solid var(--zz-line);border-radius:8px;padding:10px;background:white;color:inherit;font:inherit;cursor:pointer;max-width:100%}
 #lyricSong{flex:1;min-width:min(215px,100%)}
 .insights{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:20px;align-items:center;margin:24px 0}
 canvas{width:100%;height:auto}
@@ -222,8 +251,6 @@ th{position:sticky;top:0;background:var(--zz-paper)}
 :is(th,td):nth-child(n+3){text-align:right}
 #lyricRanks button{overflow-wrap:anywhere}
 @media(max-width:760px){figure{padding:14px}.insights{grid-template-columns:1fr}.ranking{max-height:300px}select{width:100%}}
-#lyricRanks button{padding:3px 8px;border:0;color:var(--zz-deep);background:var(--zz-blue-soft)}
-#lyricRanks button[aria-pressed=true]{background:var(--zz-navy);color:white}
 #distribution{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #distribution a{border-radius:8px;background:var(--zz-green-soft);color:var(--zz-grass);padding:5px 9px;font-size:13px}
 
@@ -235,6 +262,6 @@ th{position:sticky;top:0;background:var(--zz-paper)}
 #keywordSources::backdrop{background:rgb(18 21 42 / 42%)}
 #keywordSources header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:white;padding:12px 16px;border-bottom:1px solid var(--zz-line)}
 #keywordSources h2{margin:0;font-size:17px;overflow-wrap:anywhere}
-#keywordSources header button{flex:none;padding:6px 12px;font-size:13px}
+#keywordSources header button{flex:none}
 #keywordSources .sourceList{max-height:68dvh;overflow:auto;overscroll-behavior:contain;padding:0 12px 12px;overflow-wrap:anywhere}
 #keywordSources a{color:var(--zz-deep)}
