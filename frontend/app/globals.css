@@ -83,7 +83,11 @@ p{margin:0;color:var(--zz-muted)}article{overflow-wrap:anywhere}
 time{margin-left:auto}footer{justify-content:center;margin:25px 0 60px}
 #count{margin:24px 0 0;font-weight:650}
 @media(max-width:640px){nav button{flex-basis:45%}input[type=search]{flex-basis:100%}time{margin-left:0}article{padding:16px}}
-#modes{margin-top:20px;gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
+.documentControls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:20px}
+.channelChecks{gap:6px 14px;font-size:13px;color:var(--zz-navy)}
+.channelChecks label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;min-height:32px}
+.channelChecks input{margin:0;padding:0;width:15px;height:15px;cursor:pointer}
+#modes{gap:7px}#modes button{font-size:14px;padding:8px 13px;border-radius:24px}
 details{margin-top:12px;font-size:13px;color:var(--zz-muted)}
 summary{color:var(--zz-navy);cursor:pointer;font-weight:600}
 main.home{display:flex;flex-direction:column;margin:0;padding:clamp(12px,3vw,28px);gap:20px}

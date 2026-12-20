@@ -6,6 +6,8 @@ import { registerFilters, saveFilters, takeFilters, type Filters } from "../lib/
 import type { DashboardData, IGSettings, IGRule, Row, View } from "../lib/types";
 
 const LABELS: Record<string, string> = { all: "전체", blog: "블로그", news: "뉴스", webkr: "웹문서", instagram: "인스타그램" };
+const channels = Object.keys(LABELS).filter(key => key !== "all");
+const selectedChannels = (key: string) => key === "all" ? channels : [key];
 const WINDOWS: Record<string, [number, string]> = { month: [12, "12개월"], day: [14, "14일"], year: [10, "10년"] };
 const UNIT_LABEL: Record<string, string> = { month: "월별", day: "일별", year: "연도별" };
 const PAGE_SIZE = 20;
@@ -38,7 +40,17 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   const router = useRouter();
 
   const [mode, setMode] = useState("unique");
-  const [channel, setChannel] = useState("all");
+  const [selected, setSelected] = useState(channels);
+  const allChecked = selected.length === channels.length;
+  const channel = allChecked ? "all" : selected[0];
+  const channelLabel = allChecked ? LABELS.all : selected.map(key => LABELS[key]).join(", ") || "선택 없음";
+
+  function toggleChannel(key: string, checked: boolean) {
+    if (key === "all") setSelected(checked ? channels : []);
+    else setSelected(prev => channels.filter(id => id === key ? checked : prev.includes(id)));
+    if (key === "instagram") setIgOpen(checked);
+    setPage(0);
+  }
   const [page, setPage] = useState(0);
   const [unit, setUnit] = useState("month");
   const [listPeriod, setListPeriod] = useState<number | null>(null);
@@ -88,7 +100,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
     const params = new URLSearchParams(location.search);
     const ch = params.get("channel");
     if (isMentions && ch && Object.hasOwn(LABELS, ch)) {
-      setChannel(ch);
+      setSelected(selectedChannels(ch));
       setMode("all");
       if (params.has("start")) setStart(params.get("start")!);
       if (params.has("end")) setEnd(params.get("end")!);
@@ -101,7 +113,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
     const filters = isHome ? null : takeFilters(view);
     if (filters) {
       setTerm(filters.term); setQuery(filters.query); setStart(filters.start);
-      setEnd(filters.end); setBasis(filters.basis); setChannel(filters.channel);
+      setEnd(filters.end); setBasis(filters.basis); setSelected(selectedChannels(filters.channel));
       if (isMentions && filters.mode === "all") setMode("all");
       setUnit(filters.unit);
       setListPeriod(filters.listPeriod);
@@ -150,14 +162,14 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   }, [rows, igTest, basis, start, end, term]);
 
   const filtered = useMemo(() => matches.filter(r => !query || rowQueries(r).includes(query)), [matches, query]);
-  const inChannel = (r: Row) => channel === "all" || r.source === channel;
+  const inChannel = (r: Row) => selected.includes(r.source);
 
   const queryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const r of matches.filter(inChannel)) for (const q of rowQueries(r)) counts.set(q, (counts.get(q) || 0) + 1);
     return counts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matches, channel]);
+  }, [matches, selected]);
   const allQueries = useMemo(() => [...new Set(rows.flatMap(rowQueries))], [rows]);
 
   const channelCounts = (key: string) => key === "all" ? filtered.length : filtered.filter(r => r.source === key).length;
@@ -170,7 +182,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
     }
     return groups;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, channel]);
+  }, [filtered, selected]);
 
   // 기간 막대 선택 적용
   const { groups, scope } = useMemo(() => {
@@ -184,7 +196,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
     }
     return { groups, scope: scope0.filter(r => groups.has(r.key) && r.date && periodIndex(r.date, unit) === listPeriod) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseGroups, listPeriod, unit, filtered, channel]);
+  }, [baseGroups, listPeriod, unit, filtered, selected]);
 
   // ---------- 추이 차트 ----------
   const chart = useMemo(() => {
@@ -322,7 +334,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
 
   const resetAll = () => {
     setUnit("month"); setStart(""); setEnd(""); setBasis("date"); setMode("unique");
-    setChannel("all"); setTerm(""); setQuery(""); setSort("date"); refresh();
+    setSelected(channels); setTerm(""); setQuery(""); setSort("date"); refresh();
   };
   const flip = (delta: number) => {
     setPage(p => p + delta);
@@ -349,18 +361,16 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
           </div>
         </section>
         {!isHome && hintEl}
-        {!isHome && <div id="channelNote"><small>채널별 수집 건수 · URL 중복 포함</small></div>}
-        <nav aria-label="채널">
-          {Object.entries(LABELS).map(([key, label]) => (
-            <button key={key} aria-pressed={channel === key} title={isHome ? label + " 언급량 분석 보기" : undefined}
-              onClick={() => {
-                if (isHome) openChannel(key);
-                else { setChannel(key); setIgOpen(key === "instagram"); refresh(); }
-              }}>
-              {label}<strong>{fmt(channelCounts(key))}</strong>
-            </button>
-          ))}
-        </nav>
+        {isHome && (
+          <nav aria-label="채널">
+            {Object.entries(LABELS).map(([key, label]) => (
+              <button key={key} aria-pressed={channel === key} title={label + " 언급량 분석 보기"}
+                onClick={() => openChannel(key)}>
+                {label}<strong>{fmt(channelCounts(key))}</strong>
+              </button>
+            ))}
+          </nav>
+        )}
 
         {!isHome && (
           <details id="igPanel" open={igOpen} onToggle={e => setIgOpen(e.currentTarget.open)}>
@@ -550,12 +560,27 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
 
         {isMentions && list && (
           <div id="documents">
-            <section id="modes" aria-label="중복 기준">
-              {Object.entries(list.modes).map(([id, [label, items]]) => (
-                <button key={id} aria-pressed={id === mode} onClick={() => { setMode(id); setPage(0); }}>{label + " " + fmt(items.length)}</button>
-              ))}
-            </section>
-            <div id="count" aria-live="polite" ref={countRef}>{LABELS[channel] + " · " + fmt(list.results.length) + "건"}</div>
+            <div className="documentControls">
+              <section id="modes" aria-label="중복 기준">
+                {Object.entries(list.modes).map(([id, [label, items]]) => (
+                  <button key={id} aria-pressed={id === mode} onClick={() => { setMode(id); setPage(0); }}>{label + " " + fmt(items.length)}</button>
+                ))}
+              </section>
+              <section className="channelChecks" aria-label="채널별 수집 건수 · URL 중복 포함">
+                {Object.entries(LABELS).map(([key, label]) => (
+                  <label key={key}>
+                    <input type="checkbox" value={key}
+                      checked={key === "all" ? allChecked : selected.includes(key)}
+                      ref={input => {
+                        if (input && key === "all") input.indeterminate = !allChecked && selected.length > 0;
+                      }}
+                      onChange={e => toggleChannel(key, e.target.checked)} />
+                    {label} ({fmt(channelCounts(key))})
+                  </label>
+                ))}
+              </section>
+            </div>
+            <div id="count" aria-live="polite" ref={countRef}>{channelLabel + " · " + fmt(list.results.length) + "건"}</div>
             <div id="list">
               {!list.results.length && <article>{rows.length ? "일치하는 결과가 없습니다. 검색 조건을 변경해 보세요." : "저장된 결과가 없습니다. 수집 후 view를 다시 실행하세요."}</article>}
               {list.results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((r, idx) => {
