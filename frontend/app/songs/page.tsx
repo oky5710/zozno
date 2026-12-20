@@ -12,6 +12,7 @@ export default async function Page() {
   return (
     <div className="dash">
       <main className="songsPage">
+        <h1>곡별 반응</h1>
         <Songs rows={data.rows.filter(row => row.terms)} music={data.music} defaults={data.igDefaults} />
       </main>
     </div>
