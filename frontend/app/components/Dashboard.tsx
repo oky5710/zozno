@@ -44,7 +44,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   const [listPeriod, setListPeriod] = useState<number | null>(null);
   const [term, setTerm] = useState("");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("new");
+  const [sort, setSort] = useState("date");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [basis, setBasis] = useState("date");
@@ -288,7 +288,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
       duplicates: ["URL 중복", duplicates], candidates: ["내용 중복 후보", candidates],
     };
     const results = [...modes[mode][1]];
-    if (sort === "date") results.sort((a, b) => b.date.localeCompare(a.date));
+    results.sort((a, b) => (sort === "date" && b.date.localeCompare(a.date)) || b.collected.localeCompare(a.collected));
     return { content, modes, results };
   }, [isMentions, groups, scope, mode, sort]);
 
@@ -322,7 +322,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
 
   const resetAll = () => {
     setUnit("month"); setStart(""); setEnd(""); setBasis("date"); setMode("unique");
-    setChannel("all"); setTerm(""); setQuery(""); setSort("new"); refresh();
+    setChannel("all"); setTerm(""); setQuery(""); setSort("date"); refresh();
   };
   const flip = (delta: number) => {
     setPage(p => p + delta);
@@ -417,7 +417,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
             </select>
             {isMentions && (
               <select id="sort" aria-label="정렬" value={sort} onChange={e => { setSort(e.target.value); setPage(0); }}>
-                <option value="new">최근 수집순</option><option value="date">최근 게시순</option>
+                <option value="date">최근 게시순</option><option value="new">최근 수집순</option>
               </select>
             )}
             <button id="reset" onClick={resetAll}>초기화</button>
