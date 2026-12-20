@@ -136,11 +136,10 @@ main.home{display:flex;flex-direction:column;margin:0;padding:clamp(12px,3vw,28p
 main.home>*,main.home #analysis{margin:0}
 main.home #notice{padding:0}
 #period{font-size:13px;gap:10px}
-main.home .dateActions{display:flex;align-items:center;gap:10px}
-main.home #hint{margin:0}
-main.home #clearDates{flex:none}
+.dateActions{display:flex;align-items:center;gap:10px}
+#clearDates{flex:none}
 #period label{display:flex;align-items:center;gap:8px}
-#hint{display:block;margin-bottom:14px}
+#hint{display:block;margin:0}
 #hint.error{color:#b42318}
 figure{background:white;margin:22px 0 0;border:1px solid var(--zz-line);border-radius:14px;padding:20px}
 figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}

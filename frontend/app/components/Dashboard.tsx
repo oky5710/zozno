@@ -132,7 +132,7 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
   const invalid = !!(start && end && start > end);
   const hint = invalid ? "종료일을 시작일과 같거나 이후로 설정하세요."
     : (start || end) ? "한국 시간 기준 · 시작일과 종료일 포함" + (basis === "date" ? " · 게시일 미상 제외" : "")
-    : isHome ? "게시일 미상 포함" : "전체 기간 · 게시일 미상 포함";
+    : "게시일 미상 포함";
 
   const matches = useMemo(() => {
     const t = term.trim().toLowerCase();
@@ -331,10 +331,9 @@ export default function Dashboard({ view, data }: { view: View; data: Omit<Dashb
           <label>종료일 <input type="date" id="end" value={end} onChange={e => { setEnd(e.target.value); refresh(); }} /></label>
           <div className="dateActions">
             <button id="clearDates" onClick={() => { setStart(""); setEnd(""); refresh(); }}>전체 기간</button>
-            {isHome && hintEl}
+            {hintEl}
           </div>
         </section>
-        {!isHome && hintEl}
         {isHome && (
           <nav aria-label="채널">
             {Object.entries(LABELS).map(([key, label]) => (
