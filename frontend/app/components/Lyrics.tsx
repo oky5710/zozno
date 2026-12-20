@@ -5,6 +5,7 @@ import type { LyricsData, LyricTrack } from "../lib/types";
 
 const STOP_WORDS = new Set(["하다", "되다", "있다"]);
 const PARTS = ["명사", "동사·형용사", "동사", "형용사", "외국어", "전체 품사"];
+const creditLabel = (track: LyricTrack) => track.credit === "공동작사" ? " · 공동작사" : "";
 interface LyricTerm extends Term { tracks: Map<string, { id: string | number; title: string; n: number }> }
 
 export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
@@ -17,7 +18,7 @@ export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
 
   const inScope = (track: LyricTrack) => {
     switch (scope) {
-      case "단독작사": case "공동작사": return track.credit === scope;
+      case "공동작사": return track.credit === scope;
       case "official": return track.official;
       case "extra": return track.credit !== "미참여" && !track.official;
       default: return track.credit !== "미참여";
@@ -66,14 +67,13 @@ export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
               <select id="lyricScope" aria-label="가사 분석 범위" value={scope}
                 onChange={e => { setScope(e.target.value); setSong(""); }}>
                 <option value="written">조준호 작사 참여</option>
-                <option value="단독작사">단독작사</option>
                 <option value="공동작사">공동작사</option>
                 <option value="extra">공식 목록 외 작사곡</option>
                 <option value="official">기존 공식 전곡 듣기</option>
               </select>
               <select id="lyricSong" aria-label="분석 곡" value={song} onChange={e => setSong(e.target.value)}>
                 <option value="">전체 {songs.length}곡</option>
-                {songs.map(([title, t]) => <option key={title} value={title}>{title} · {t.credit}</option>)}
+                {songs.map(([title, t]) => <option key={title} value={title}>{title}{creditLabel(t)}</option>)}
               </select>
               <select id="lyricPart" aria-label="품사" value={part} onChange={e => setPart(e.target.value)}>
                 {PARTS.map(p => <option key={p}>{p}</option>)}
@@ -109,7 +109,7 @@ export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
               <b>{current.word + " · " + current.count + "회"}</b>
               {[...current.tracks.values()].sort((a, b) => b.n - a.n).map(item => (
                 <a key={item.title} href={"https://music.bugs.co.kr/track/" + item.id} target="_blank" rel="noopener noreferrer">
-                  {item.title + " · " + lyrics[item.title].artist + " · " + lyrics[item.title].credit + " " + item.n + "회 ↗"}
+                  {item.title + " · " + lyrics[item.title].artist + creditLabel(lyrics[item.title]) + " " + item.n + "회 ↗"}
                 </a>
               ))}
             </>}
