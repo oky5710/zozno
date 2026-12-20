@@ -246,10 +246,12 @@ section{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .lyricStopWords{display:flex;align-items:center;gap:6px;font-size:13px;min-height:34px;cursor:pointer}
 .lyricStopWords input{width:15px;height:15px;margin:0}
 #lyricSong{flex:1;min-width:min(215px,100%)}
-.insights{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:20px;align-items:center;margin:24px 0}
+.insights{display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,27%,320px);gap:20px;align-items:center;margin:24px 0}
 canvas{width:100%;height:auto}
 .ranking{max-height:420px;overflow:auto;border:1px solid var(--zz-line);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
+.ranking :is(th,td){padding:5px 6px;font-size:13px}
+.ranking th{white-space:nowrap}
 th,td{padding:9px;border-bottom:1px solid var(--zz-soft)}
 th{position:sticky;top:0;background:var(--zz-paper)}
 :is(th,td):nth-child(n+3){text-align:right}

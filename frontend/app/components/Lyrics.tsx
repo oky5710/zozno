@@ -12,7 +12,7 @@ export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
   const [song, setSong] = useState("");
   const [part, setPart] = useState("명사");
   const [excludeStopWords, setExcludeStopWords] = useState(true);
-  const [metricPref, setMetricPref] = useState<"count" | "docs">("count");
+  const [metricPref, setMetricPref] = useState<"count" | "docs">("docs");
   const [picked, setPicked] = useState<string | null>(null);
 
   const inScope = (track: LyricTrack) => {
