@@ -243,6 +243,8 @@ p,small{color:var(--zz-muted)}
 p{margin:4px 0 24px}
 figure{margin:0 0 40px;background:white;border:1px solid var(--zz-line);border-radius:16px;padding:24px}
 section{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lyricStopWords{display:flex;align-items:center;gap:6px;font-size:13px;min-height:34px;cursor:pointer}
+.lyricStopWords input{width:15px;height:15px;margin:0}
 #lyricSong{flex:1;min-width:min(215px,100%)}
 .insights{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:20px;align-items:center;margin:24px 0}
 canvas{width:100%;height:auto}

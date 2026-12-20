@@ -3,13 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import WordCloud, { type Term } from "./WordCloud";
 import type { LyricsData, LyricTrack } from "../lib/types";
 
-const PARTS = ["명사", "동사", "형용사", "외국어", "전체 품사"];
+const STOP_WORDS = new Set(["하다", "되다", "있다"]);
+const PARTS = ["명사", "동사·형용사", "동사", "형용사", "외국어", "전체 품사"];
 interface LyricTerm extends Term { tracks: Map<string, { id: string | number; title: string; n: number }> }
 
 export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
   const [scope, setScope] = useState("written");
   const [song, setSong] = useState("");
   const [part, setPart] = useState("명사");
+  const [excludeStopWords, setExcludeStopWords] = useState(true);
   const [metricPref, setMetricPref] = useState<"count" | "docs">("count");
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -31,8 +33,9 @@ export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
     for (const [title, track] of Object.entries(lyrics)) {
       if (!inScope(track) || (song && title !== song)) continue;
       for (const [pos, words] of Object.entries(track.counts)) {
-        if (part !== "전체 품사" && pos !== part) continue;
+        if (part === "동사·형용사" ? pos !== "동사" && pos !== "형용사" : part !== "전체 품사" && pos !== part) continue;
         for (const [word, n] of Object.entries(words)) {
+          if (excludeStopWords && STOP_WORDS.has(word)) continue;
           if (!terms.has(word)) terms.set(word, { word, count: 0, docs: 0, tracks: new Map() });
           const entry = terms.get(word)!;
           entry.count += n;
@@ -46,7 +49,7 @@ export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
     return [...terms.values()].sort((a, b) =>
       b[metric] - a[metric] || b.count - a.count || b.docs - a.docs || a.word.localeCompare(b.word, "ko")).slice(0, 50);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lyrics, scope, song, part, metric]);
+  }, [lyrics, scope, song, part, metric, excludeStopWords]);
 
   // 조건이 바뀌면 첫 단어를 자동 선택
   useEffect(() => { setPicked(top[0]?.word ?? null); }, [top]);
@@ -79,6 +82,10 @@ export default function Lyrics({ lyrics }: { lyrics: LyricsData }) {
                 onChange={e => setMetricPref(e.target.value as "count" | "docs")}>
                 <option value="count">출현 횟수순</option><option value="docs">사용 곡 수순</option>
               </select>
+              <label className="lyricStopWords" title="하다, 되다, 있다">
+                <input type="checkbox" checked={excludeStopWords} onChange={e => setExcludeStopWords(e.target.checked)} />
+                불용어 제외
+              </label>
             </section>
           </figcaption>
           <small>벅스에서 확인한 곡만 집계 · 공동작사곡은 가사 전체 집계 · 후렴 반복 포함</small>
