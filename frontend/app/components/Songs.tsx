@@ -116,7 +116,7 @@ export default function Songs({
           누적 조회수를 영상 ID당 한 번만 더합니다.
         </p>
       </div>
-      <small>곡명을 눌러 영상을 제외하거나 복원할 수 있습니다.</small>
+      <small>곡명을 누르면 동영상, 언급 문서, 조회수 변화를 함께 볼 수 있습니다.</small>
       <div className="songsTable">
         <table>
           <thead>
@@ -159,30 +159,7 @@ export default function Songs({
                         {name + " · " + included.length + "개"}
                       </button>
                     </td>
-                    <td>
-                      {hits.length ? (
-                        <details>
-                          <summary>{fmt(hits.length)}건</summary>
-                          {hits
-                            .filter((d) => isHttp(d.link))
-                            .map((d, i) => (
-                              <a
-                                key={i}
-                                href={d.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {(d.date || "게시일 미상") +
-                                  " · " +
-                                  d.title +
-                                  " ↗"}
-                              </a>
-                            ))}
-                        </details>
-                      ) : (
-                        "0건"
-                      )}
-                    </td>
+                    <td>{fmt(hits.length)}건</td>
                     <td>
                       {song.official == null ? "—" : viewText(song.official)}
                     </td>
@@ -191,89 +168,110 @@ export default function Songs({
                       <b>{song.total == null ? "—" : viewText(song.total)}</b>
                     </td>
                     <td>
-                      {included.length && history.length ? (
-                        <details>
-                          <summary>
-                            {delta == null
-                              ? "기록"
-                              : (delta > 0 ? "+" : "") + fmt(delta) + "회"}
-                          </summary>
-                          {history.map((point) => {
-                            const complete = included.every(
-                              (v: { id: string }) => point.views[v.id] != null,
-                            );
-                            return (
-                              <div key={point.checked}>
-                                {point.checked +
-                                  " · " +
-                                  (complete
-                                    ? viewText(totalAt(point))
-                                    : "비교 불가")}
-                              </div>
-                            );
-                          })}
-                        </details>
-                      ) : (
-                        "—"
-                      )}
+                      {delta == null || !included.length ? "—" : (delta > 0 ? "+" : "") + fmt(delta) + "회"}
                     </td>
                   </tr>
                   {expandedSong === name && (
                     <tr>
                       <td colSpan={6} className="videoList">
-                        {song.videos.map(
-                          (video: VideoInfo & { id: string }) => {
-                            const excluded = hiddenVideos.has(video.id);
-                            const action = excluded ? "복원" : "제외";
-                            return (
-                              <section key={video.id}>
-                                <div>
-                                  <a
-                                    href={
-                                      "https://www.youtube.com/watch?v=" +
-                                      encodeURIComponent(video.id)
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    {video.title + " ↗"}
-                                  </a>
-                                  <small>
-                                    {[
-                                      video.official ? "공식" : "기타 채널",
-                                      video.channel,
-                                      video.kind,
-                                      excluded ? "합계 제외" : "",
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" · ")}
-                                  </small>
-                                </div>
-                                <details>
-                                  <summary>
-                                    {viewText(music.views[video.id])}
-                                  </summary>
-                                  {[...(music.history || [])]
-                                    .reverse()
-                                    .filter((p) => p.views[video.id] != null)
-                                    .map((p) => (
-                                      <div key={p.checked}>
-                                        {p.checked +
-                                          " · " +
-                                          viewText(p.views[video.id])}
+                        <div className="songDetails">
+                          <div>
+                            <h3>동영상 목록</h3>
+                            <div className="songItems">
+                              {song.videos.map(
+                                (video: VideoInfo & { id: string }) => {
+                                  const excluded = hiddenVideos.has(video.id);
+                                  const action = excluded ? "복원" : "제외";
+                                  return (
+                                    <section key={video.id}>
+                                      <div>
+                                        <a
+                                          href={
+                                            "https://www.youtube.com/watch?v=" +
+                                            encodeURIComponent(video.id)
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                        >
+                                          {video.title + " ↗"}
+                                        </a>
+                                        <small>
+                                          {[
+                                            video.official ? "공식" : "기타 채널",
+                                            video.channel,
+                                            video.kind,
+                                            excluded ? "합계 제외" : "",
+                                          ]
+                                            .filter(Boolean)
+                                            .join(" · ")}
+                                        </small>
                                       </div>
-                                    ))}
-                                </details>
-                                <button
-                                  aria-label={video.title + " " + action}
-                                  onClick={() => toggleVideo(video.id)}
-                                >
-                                  {action}
-                                </button>
-                              </section>
-                            );
-                          },
-                        )}
+                                      <details>
+                                        <summary>
+                                          {viewText(music.views[video.id])}
+                                        </summary>
+                                        {[...(music.history || [])]
+                                          .reverse()
+                                          .filter((p) => p.views[video.id] != null)
+                                          .map((p) => (
+                                            <div key={p.checked}>
+                                              {p.checked +
+                                                " · " +
+                                                viewText(p.views[video.id])}
+                                            </div>
+                                          ))}
+                                      </details>
+                                      <button
+                                        aria-label={video.title + " " + action}
+                                        onClick={() => toggleVideo(video.id)}
+                                      >
+                                        {action}
+                                      </button>
+                                    </section>
+                                  );
+                                },
+                              )}
+                            </div>
+                          </div>
+                          <div>
+                            <h3>언급 문서 목록 · {fmt(hits.length)}건</h3>
+                            <div className="songItems">
+                              {!hits.length && <small>언급 문서가 없습니다.</small>}
+                              {hits.map(d => (
+                                <section key={d.key}>
+                                  <div>
+                                    {isHttp(d.link) ? (
+                                      <a href={d.link} target="_blank" rel="noopener noreferrer">
+                                        {d.title || d.summary || d.link} ↗
+                                      </a>
+                                    ) : d.title || d.summary || "제목 없음"}
+                                    <small>{d.date || "게시일 미상"}</small>
+                                  </div>
+                                </section>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <h3>직전 대비 · 기록</h3>
+                            <div className="songItems">
+                              {included.length && history.length ? history.map((point, i) => {
+                                const prev = history[i + 1];
+                                const total = included.every(v => point.views[v.id] != null) ? totalAt(point) : null;
+                                const change = total != null && prev && included.every(v => prev.views[v.id] != null)
+                                  ? total - totalAt(prev) : null;
+                                return (
+                                  <section key={point.checked}>
+                                    <div>
+                                      <small>{point.checked}</small>
+                                      {total == null ? "비교 불가" : viewText(total)}
+                                      {change != null && " (" + (change > 0 ? "+" : "") + viewText(change) + ")"}
+                                    </div>
+                                  </section>
+                                );
+                              }) : <small>조회수 기록이 없습니다.</small>}
+                            </div>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   )}

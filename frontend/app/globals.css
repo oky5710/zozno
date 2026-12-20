@@ -216,7 +216,13 @@ main.songsPage #songs{margin:0}
 .ytCriteria{margin:12px 0;padding:12px 16px;background:var(--zz-paper);border-radius:10px;font-size:13px}
 .ytCriteria p{margin-top:4px}
 #songs table{min-width:720px}
-#tracks td.videoList{background:var(--zz-paper);text-align:left;padding:8px 16px;font-weight:400}
+#tracks td.videoList{background:var(--zz-paper);text-align:left;padding:8px 16px;font-weight:400;width:auto}
+.songsTable{container-type:inline-size}
+.songDetails{display:grid;grid-template-columns:1.35fr 1fr .8fr;gap:18px;font-size:13px}
+.songDetails>div{min-width:0}
+.songDetails h3{font-size:15px;margin:8px 0}
+.songItems{max-height:300px;overflow:auto}
+@container (max-width:720px){.songDetails{position:sticky;left:16px;width:calc(100cqw - 32px);grid-template-columns:1fr;gap:6px}.songItems{max-height:120px}}
 .videoList section{padding:8px 0}
 .videoList section+section{border-top:1px solid var(--zz-line)}
 .videoList section div{flex:1;min-width:0;overflow-wrap:anywhere}
