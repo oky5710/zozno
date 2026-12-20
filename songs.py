@@ -28,14 +28,28 @@ def mentions(body):
     return [name for name, regex in PATTERNS.items() if regex.search(body)]
 
 
+# The show and the song share a title, even on the official channel.
+MIDNIGHT_SHOW = re.compile(
+    r"조준호의[\[〈《「『]자정가|자정가[\]〉》」』:·-]*(?:제?\d+(?:화|회)|ep\.?\d+|다시보기)",
+    re.I,
+)
+
+
+def is_show(title):
+    return bool(MIDNIGHT_SHOW.search("".join(title.split())))
+
+
 def catalog(root):
     path = root / "video-views.json"
     stats = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     history = stats.get("history", [])
     if stats.get("checked") and "history" not in stats:
         history = [stats]
-    return {"videos": stats.get("videos", {}), "channel": stats.get("channel"),
-            "tracks": TRACKS, "views": stats.get("views", {}),
+    videos = stats.get("videos", {})
+    excluded = {vid for vid, info in videos.items()
+                if vid not in REFERENCES and is_show(info.get("title", ""))}
+    return {"videos": {k: v for k, v in videos.items() if k not in excluded}, "channel": stats.get("channel"),
+            "tracks": TRACKS, "views": {k: v for k, v in stats.get("views", {}).items() if k not in excluded},
             "checked": stats.get("checked"), "history": history}
 
 
@@ -68,7 +82,7 @@ def video_info(item, official_channel):
     song = REFERENCES.get(vid)
     if not song:
         evidence = title + " " + channel
-        if OTHER.search(evidence) or not (official or ARTIST.search(evidence)):
+        if is_show(title) or OTHER.search(evidence) or not (official or ARTIST.search(evidence)):
             return None
         matches = set(mentions(title))
         for name, english in ENGLISH.items():

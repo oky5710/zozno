@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -12,6 +13,23 @@ def video(vid, title, count, channel="other"):
 
 
 class YouTubeTest(TestCase):
+    def test_midnight_show(self):
+        show = "조준호의 [자정가] 25화 사연과 라이브"
+        for title in (show, "조준호의 [자정가] 오프닝", "자정가 제 3회", "자정가 EP.12"):
+            self.assertIsNone(video_info(video("show", title, 10, "official"), "official"))
+        for title in ("자정가", "[FM LIVE] 자정가 - 조준호", "자정가(Midnight Lullaby)"):
+            self.assertEqual(video_info(video("song", title, 2, "official"), "official")["song"], "자정가")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = {"videos": {"show": {"title": show}, "song": {"title": "자정가"}},
+                    "views": {"show": 10, "song": 2}}
+            path = root / "video-views.json"
+            path.write_text(json.dumps(data))
+            result = catalog(root)
+            self.assertEqual(result["views"], {"song": 2})
+            self.assertNotIn("show", result["videos"])
+            self.assertEqual(json.loads(path.read_text()), data)
+
     def test_classification(self):
         for title in ("다른 가수 - 강물", "조준호 귤꽃 / 강물", "2PM 조준호 릴리",
                       "ZOZNO 강물처럼흘러", "Oasis - Wonderwall"):
