@@ -1,4 +1,5 @@
 exclude_urls = [
+  "https://blog.naver.com/wonjihee0729/224426942276",
   "https://woman.donga.com/culture/article/all/12/6403840/1",
   "https://blog.naver.com/bloodypunch/224436386321",
   "https://blog.naver.com/sakray/224504591206",
